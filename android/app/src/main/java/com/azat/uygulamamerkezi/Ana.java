@@ -43,6 +43,7 @@ public class Ana extends Activity {
         w.setBackgroundColor(Color.parseColor("#07070c"));
         setContentView(w);
         WebSettings s = w.getSettings();
+        Yakinlastirma.kur(w);   // iki parmakla yakınlaştırma kapalı (bkz. Yakinlastirma)
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
@@ -53,6 +54,7 @@ public class Ana extends Activity {
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
         w.addJavascriptInterface(new Kopru(), "UMYerel");
         w.setWebViewClient(new WebViewClient() {
+            @Override public void onPageCommitVisible(WebView v, String u) { super.onPageCommitVisible(v, u); Yakinlastirma.engelle(v); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl(); String p = u.getPath();
                 if ("https".equals(u.getScheme()) && EV.equals(u.getHost()) && p != null && p.startsWith(YOL)) return false;
@@ -60,7 +62,7 @@ public class Ana extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
                 return true;
             }
-            @Override public void onPageFinished(WebView v, String url) { yuklendi = true; }
+            @Override public void onPageFinished(WebView v, String url) { Yakinlastirma.engelle(v); yuklendi = true; }
         });
         w.setWebChromeClient(new WebChromeClient() {
             // Video tam ekran (tanıtım videoları)
