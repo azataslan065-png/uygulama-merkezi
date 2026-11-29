@@ -68,8 +68,8 @@
       </section>
       <div id="newVer" class="hidden" style="margin-bottom:12px"></div>
       <section class="form-sec"><h4><em>2</em>Uygulama dosyası</h4>
-        <div class="field" data-for="apk"><span>GitHub deposu *</span><div style="display:flex;gap:8px"><input class="inp" name="ghRepo" value="${a.ghRepo || ""}" placeholder="kullanici/depo" autocapitalize="none" spellcheck="false" style="flex:1;min-width:0"><button type="button" class="btn primary" id="ghFill" style="flex:none"><span>Getir</span></button></div>
-          <small id="apkS">${ok(a.apkUrl) ? "Şu anki: " + esc(decodeURIComponent(a.apkUrl.split("/").pop())) + " · sürüm " + esc(a.version || "—") : "Deponun son sürümündeki (Releases) APK kullanılır; yeni sürüm yayınlayınca mağaza güncellemeyi kendisi görür."}</small></div>
+        <div class="field" data-for="apk"><span>APK kaynağı *</span><div style="display:flex;gap:8px"><input class="inp" name="ghRepo" value="${a.ghRepo || (a.kaynak && !/github\.com/i.test(a.kaynak) ? a.kaynak : "")}" placeholder="GitHub: kullanici/depo · ya da APK bağlantısı (https://…)" autocapitalize="none" spellcheck="false" style="flex:1;min-width:0"><button type="button" class="btn primary" id="ghFill" style="flex:none"><span>Getir</span></button></div>
+          <small id="apkS">${ok(a.apkUrl) ? "Şu anki: " + esc(decodeURIComponent(a.apkUrl.split("/").pop())) + " · sürüm " + esc(a.version || "—") : "GitHub deposu yazarsan son sürümündeki (Releases) APK kullanılır. Başka bir sunucu kullanıyorsan APK'nın doğrudan indirme bağlantısını yaz."} · <a href="https://github.com/azataslan065-png/uygulama-merkezi/blob/main/KURALLAR.md" target="_blank" rel="noopener" style="text-decoration:underline">Kurallar</a></small></div>
         <label class="field" data-for="web"><span>Web adresi *</span><input class="inp" name="webUrl" value="${a.webUrl || ""}" inputmode="url" placeholder="https://…"></label>
         <div class="cols"><label class="field"><span>Sürüm</span><input class="inp" name="version" value="${a.version || ""}" maxlength="20" placeholder="GitHub'dan gelir"></label>
           <label class="field" data-for="apk"><span>Min. Android</span><input class="inp" name="minAndroid" value="${a.minAndroid || ""}" maxlength="8" placeholder="7.0"></label></div>
@@ -92,6 +92,13 @@
         <div class="rowbtns"><a class="btn outline" href="${esc(ex.kaynak)}" rel="noopener">${I.dl}<span>Yeni sürümü indir ve dene</span></a><button type="button" class="btn primary" id="pinGo"><span>Güncelle</span></button></div>`;
       $("#pinGo").onclick = async () => { try { await D.pin.request(me.code, ex.id, ex.kaynak); toast("Güncelleniyor; 1-3 dk içinde kullanıcılara açılır", "ok", 4000); nv.classList.add("hidden"); } catch (e) { alertErr("Güncellenemedi", e.message); } };
     });
+    // GitHub dışı kaynakta yeni sürüm kendiliğinden anlaşılamaz: geliştirici aynı bağlantıya yeni APK'yı koyup "Güncelle"ye basar
+    if (ex && ex.kaynak && ok(ex.apkUrl) && !/github\.com/i.test(ex.kaynak)) {
+      const nv = $("#newVer");
+      nv.className = "beta-card"; nv.innerHTML = `<b>Yeni sürümü yayınla</b><small>APK bağlantındaki dosyayı yeniledikten sonra “Güncelle”ye bas; sunucu dosyayı denetleyip 1-3 dk içinde kullanıcılara açar.</small>
+        <div class="rowbtns"><button type="button" class="btn primary" id="pinGo2"><span>Güncelle</span></button></div>`;
+      $("#pinGo2").onclick = async () => { try { await D.pin.request(me.code, ex.id, ex.kaynak); toast("Güncelleniyor; 1-3 dk içinde kullanıcılara açılır", "ok", 4000); nv.classList.add("hidden"); } catch (e) { alertErr("Güncellenemedi", e.message); } };
+    }
     const kindSync = () => $$("[data-for]", f).forEach((el) => el.classList.toggle("hidden", el.dataset.for !== F.kind.value));
     F.kind.onchange = kindSync; kindSync();
     const thumbs = () => { $("#thumbs").innerHTML = shots.map((s, i) => `<div><img src="${esc(s.url || s.pv)}"><button type="button" data-rm="${i}" aria-label="Kaldır">✕</button></div>`).join(""); $$("[data-rm]").forEach((x) => x.onclick = () => { shots.splice(+x.dataset.rm, 1); thumbs(); }); };
@@ -120,7 +127,14 @@
     }));
     // APK yalnızca GitHub'dan: deponun son sürümündeki APK (yönetim panelindeki "GitHub'dan doldur" ile aynı yol)
     $("#ghFill").onclick = async () => {
-      const repo = F.ghRepo.value.trim(); if (!repo) { F.ghRepo.classList.add("err"); return alertErr("Depo gerekli", "Örnek: kullanici/oyunum ya da github.com/kullanici/oyunum"); }
+      const repo = F.ghRepo.value.trim(); if (!repo) { F.ghRepo.classList.add("err"); return alertErr("Kaynak gerekli", "GitHub deposu (kullanici/oyunum) ya da APK'nın indirme bağlantısını (https://…) yaz."); }
+      // (2026-11-29) GitHub dışı sunucu: doğrudan APK bağlantısı. Sunucu dosyayı indirip paket adını, sürümü ve güncelleme kuralını denetler.
+      if (/^https?:\/\//i.test(repo) && !/^https?:\/\/(www\.)?github\.com\//i.test(repo)) {
+        if (!/^https:\/\/\S+$/i.test(repo)) { F.ghRepo.classList.add("err"); return alertErr("Bağlantı geçersiz", "Bağlantı https:// ile başlamalı."); }
+        gh = { url: repo, size: "", ms: Date.now(), paket: a.paket || "" };
+        $("#apkS").textContent = "APK bağlantısı alındı ✓ Yayınlayınca sunucu dosyayı indirip denetler; sürüm ve boyut oradan gelir.";
+        return toast("Bağlantı alındı", "ok");
+      }
       loading(true, "GitHub'dan alınıyor…");
       try {
         const info = await D.releases(repo.replace(/^https?:\/\/github\.com\//i, ""));
@@ -147,7 +161,7 @@
       const need = [F.name, F.short].concat(web ? [F.webUrl] : []).filter((el) => !el.value.trim());
       need.forEach((el) => el.classList.add("err"));
       if (need.length) return alertErr("Eksik alanlar var", "Yıldızlı alanları doldur.");
-      if (!web && !gh && !ok(a.apkUrl)) return alertErr("APK gerekli", "GitHub deposunu yazıp “Getir”e dokun.");
+      if (!web && !gh && !ok(a.apkUrl)) return alertErr("APK gerekli", "GitHub deposunu ya da APK bağlantısını yazıp “Getir”e dokun.");
       if (web && !/^https:\/\/\S+$/i.test(F.webUrl.value.trim())) { F.webUrl.classList.add("err"); return alertErr("Adres geçersiz", "Web adresi https:// ile başlamalı."); }
       const nid = ex ? ex.id : slug(F.name.value);
       if (!nid || nid.length < 2) return alertErr("Ad geçersiz", "Uygulama adına en az iki harf ya da rakam yaz.");
@@ -158,7 +172,7 @@
       const v = {
         name: F.name.value.trim(), short: F.short.value.trim(), description: F.description.value.trim(), category: F.category.value.trim(), kind: F.kind.value,
         version: F.version.value.trim(), minAndroid: web ? "" : F.minAndroid.value.trim(), webUrl: web ? F.webUrl.value.trim() : "",
-        apkUrl: web ? "" : ok(a.apkUrl), kaynak: web ? "" : gh ? gh.url : a.kaynak || "", paket: web ? "" : a.paket || (gh && gh.paket) || "", size: web ? "" : a.size || (gh && gh.size) || "", apkMs: web ? 0 : a.apkMs || 0, ghRepo: web ? "" : F.ghRepo.value.trim(),
+        apkUrl: web ? "" : ok(a.apkUrl), kaynak: web ? "" : gh ? gh.url : a.kaynak || "", paket: web ? "" : a.paket || (gh && gh.paket) || "", size: web ? "" : a.size || (gh && gh.size) || "", apkMs: web ? 0 : a.apkMs || 0, ghRepo: web || /^https?:\/\//i.test(F.ghRepo.value.trim()) && !/github\.com/i.test(F.ghRepo.value) ? "" : F.ghRepo.value.trim(),
         features: F.features.value.trim(), whatsNew: F.whatsNew.value.trim(), devName: a.devName || me.name || "",
         icon: nw.icon ? job("icon", nw.icon, "icon.png") : ok(a.icon),
         video: nw.video ? job("video", nw.video, nw.video.name) : dropVideo ? "" : ok(a.video),
