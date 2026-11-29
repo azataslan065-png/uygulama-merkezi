@@ -366,7 +366,7 @@
   function reportDialog(a) {
     let shot = "";
     const m = modal(`<h3>Hata bildir · ${UI.esc(a.name)}</h3><p>Ne oldu? Ne yaparken oldu?</p>
-      <label class="field"><span>Açıklama *</span><textarea class="inp" id="rpt" maxlength="2000" placeholder="Örn. Kaydet’e basınca uygulama kapanıyor."></textarea></label>
+      <label class="field"><span>Açıklama *</span><textarea class="inp" id="rpt" maxlength="2000" placeholder="Uygulama hatasını buraya yazın."></textarea></label>
       <label class="drop" style="margin-bottom:14px"><input type="file" accept="image/*" id="rps"><div class="pv">${I.image}</div><div><b>Ekran görüntüsü ekle</b><small>İsteğe bağlı</small></div></label>
       <div id="rpv"></div>
       <div class="row"><button class="btn ghost" data-c>Vazgeç</button><button class="btn primary" data-o>Gönder</button></div>`);
