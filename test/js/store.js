@@ -201,19 +201,39 @@
       (!q || [a.name, a.short, a.description, a.category, ...a.features].join(" ").toLocaleLowerCase("tr").includes(q)));
     const plain = !favOnly && !q && state.cat === "Tümü";
     const ups = plain ? apps.filter(hasUpdate) : [];
-    const featured = plain ? apps.find((a) => a.featured && a.cover) : null;
+    const featured = plain ? apps.filter((a) => a.featured && a.cover) : [];
     const betaApps = plain ? apps.filter((a) => betaOf(a)) : [];
 
     view.innerHTML = html`<div class="view">
       ${!Y && !favOnly ? html`<a class="open-app" href="${appLink()}" rel="noopener"><span class="oa-ic">${raw(I.logo)}</span><span class="oa-t"><b>Uygulama Merkezi uygulamasında aç</b><small>Tek dokunuşla kur ve güncelle</small></span><span class="pill yukle"><span>Aç</span></span></a>` : ""}
       ${favOnly ? html`<h1 class="page-h">Favoriler</h1>` : cats.length > 2 ? html`<div class="chips" role="tablist">${cats.map((c) => html`<button class="chip ${c === state.cat ? "on" : ""}" data-cat="${c}">${c}</button>`)}</div>` : ""}
       ${ups.length ? html`<section class="sec"><div class="sec-h"><h2>Güncellemeler</h2><span>${ups.length}</span></div><div class="list">${raw(ups.map(row).join(""))}</div></section>` : ""}
-      ${featured ? html`<section class="sec"><a class="feature" href="#/app/${encodeURIComponent(featured.id)}"><img src="${featured.cover}" alt="" decoding="async"><div class="fbody">${appIcon(featured)}<div><h3>${featured.name}</h3><p>${featured.short}</p></div></div></a></section>` : ""}
+      ${featured.length ? html`<section class="sec"><div class="fcar"><div class="ftrack">${raw([...featured, ...(featured.length > 1 ? [featured[0]] : [])].map(featureCard).join(""))}</div>${featured.length > 1 ? html`<div class="fdots">${featured.map((x, i) => html`<i class="${i ? "" : "on"}"></i>`)}</div>` : ""}</div></section>` : ""}
       ${betaApps.length ? html`<section class="sec"><div class="sec-h"><h2>Test sürümleri</h2></div><div class="list">${raw(betaApps.map(row).join(""))}</div></section>` : ""}
       <section class="sec"><div class="sec-h"><h2>${favOnly ? "Favori uygulamalar" : q ? "Arama sonuçları" : state.cat === "Tümü" ? "Tüm uygulamalar" : state.cat}</h2><span>${list.length}</span></div>
         ${list.length ? raw(`<div class="list">${list.map(row).join("")}</div>`) : emptyState(favOnly, q, apps.length)}</section>
     </div>`.s;
     $$("[data-cat]").forEach((b) => b.onclick = () => { state.cat = b.dataset.cat; home(favOnly); });
+    startCarousel(featured.length);
+  }
+  const featureCard = (f) => html`<a class="feature" href="#/app/${encodeURIComponent(f.id)}"><img src="${f.cover}" alt="" decoding="async"><div class="fbody">${appIcon(f)}<div><h3>${f.name}</h3><p>${f.short}</p></div></div></a>`.s;
+  /* (2026-11-29, kullanıcı) Öne çıkan uygulamalar 3,3 sn'de bir sola kayarak sıradakini gösterir.
+     Sonda ilk kartın kopyası var: oraya varınca fark edilmeden başa atlanır, böylece hep sola kayar. Parmakla kaydırılırken bekler. */
+  let fTimer = 0;
+  function startCarousel(n) {
+    clearInterval(fTimer);
+    const tr = $(".ftrack"); if (!tr || n < 2) return;
+    const dots = $$(".fdots i"), w = () => tr.clientWidth;
+    let held = false, idx = 0;
+    const mark = () => { idx = Math.round(tr.scrollLeft / w()); if (idx >= n) { tr.scrollTo({ left: 0, behavior: "instant" }); idx = 0; } dots.forEach((d, i) => d.classList.toggle("on", i === idx)); };
+    let st; tr.addEventListener("scroll", () => { clearTimeout(st); st = setTimeout(mark, 120); }, { passive: true });
+    tr.addEventListener("touchstart", () => (held = true), { passive: true });
+    tr.addEventListener("touchend", () => (held = false), { passive: true });
+    fTimer = setInterval(() => {
+      if (!tr.isConnected) return clearInterval(fTimer);
+      if (held || document.hidden) return;
+      tr.scrollTo({ left: (idx + 1) * w(), behavior: "smooth" });
+    }, 3300);
   }
   function emptyState(favOnly, q, total) {
     if (favOnly) return html`<div class="empty"><div class="em">${raw(I.starO)}</div><h3>Henüz favorin yok</h3><p>Bir uygulamanın sayfasındaki yıldıza dokun, burada görünsün.</p></div>`;

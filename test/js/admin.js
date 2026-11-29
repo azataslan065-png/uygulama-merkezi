@@ -188,10 +188,7 @@
   function applyPin(a, x) {
     const prevV = a.version, prevUrl = a.apkUrl;
     a.apkUrl = x.url; a.apkMs = x.ms; a.size = x.size || a.size; if (x.paket) a.paket = x.paket; if (x.minAndroid && !a.minAndroid) a.minAndroid = x.minAndroid;
-    if (x.surum && x.surum !== prevV) {
-      const pc = a.changelog.find((c) => c.version === prevV); if (pc && !pc.url && D.isPinned(prevUrl)) pc.url = prevUrl;
-      a.version = x.surum; if (!a.changelog.some((c) => c.version === x.surum)) a.changelog.unshift({ version: x.surum, date: today(), notes: [], url: "" });
-    }
+    // (2026-11-29, kullanıcı: "otomatik sürüm geçmişi ve sürüm numarası yazılıyor; bunu engelle") sürüm numarası ve geçmiş yalnızca yönetici tarafından yazılır
     a.updated = today();
   }
   /* (2026-11-28) Kaynak alanına APK bağlantısı yerine depo adresi yazılırsa (ör. github.com/kullanici/depo ya da kullanici/depo)
@@ -835,15 +832,10 @@
         adminOnly: F.adminOnly.checked,
         beta: F.hasBeta.checked ? { version: F.b_version.value.trim(), updated: F.b_updated.value, notes: split(F.b_notes.value), webUrl: F.b_url.value.trim() } : null
       });
-      // sürüm değiştiyse: önceki sürümün dosyasını "eski sürüm" olarak sakla, yenilikleri geçmişe ekle
-      if (prevVersion && prevVersion !== a.version && prevLink && prevLink !== D.linkOf(a)) {
-        const pc = a.changelog.find((c) => c.version === prevVersion);
-        if (pc) { if (!pc.url) pc.url = prevLink; } else a.changelog.push({ version: prevVersion, date: existing.updated, notes: existing.whatsNew.slice(), url: prevLink });
-      }
-      if ((prevVersion !== a.version) && !a.changelog.some((c) => c.version === a.version)) a.changelog.unshift({ version: a.version, date: a.updated, notes: a.whatsNew.length ? a.whatsNew.slice() : [existing ? "Güncelleme" : "İlk yayın"], url: "" });
+      // (2026-11-29) Sürüm geçmişine otomatik kayıt eklenmez; geçmiş yalnızca "Sürüm geçmişine ekle" ile yazılır
       a.changelog.sort((x, y) => (y.date || "").localeCompare(x.date || ""));
       if (!existing) a.created = new Date().toISOString().slice(0, 10);
-      if (a.featured) db.apps.forEach((x) => { if (x.id !== a.id) x.featured = false; });
+      // (2026-11-29) Birden fazla uygulama öne çıkabilir; ana sayfada 3,3 sn'de bir kayarak gösterilir
       // Henüz kullanıcıya giden sabit kopya yoksa şimdi hazırlanır (yeni uygulama ya da ilk kez sabitlenen)
       if (a.kind !== "web" && !D.isPinned(a.apkUrl)) {
         try { await pinApp(a); }

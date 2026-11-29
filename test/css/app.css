@@ -382,3 +382,11 @@ textarea.inp.sm{min-height:80px}
 
 .btn.busy{opacity:.85;pointer-events:auto}
 .btn.busy span{font-variant-numeric:tabular-nums}
+/* öne çıkanlar: kayan kartlar (2026-11-29) */
+.fcar{position:relative}
+.ftrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:var(--r-xl)}
+.ftrack::-webkit-scrollbar{display:none}
+.ftrack>.feature{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+.fdots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.fdots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.45);transition:width .3s,background .3s}
+.fdots i.on{width:18px;background:#fff}
