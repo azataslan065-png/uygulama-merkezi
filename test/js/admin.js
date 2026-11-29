@@ -197,9 +197,11 @@
     u = String(u || "").trim();
     // APK bağlantısıysa ve GitHub'da gerçekten varsa olduğu gibi; yoksa (yanlış ad / silinmiş dosya) deponun güncel kök APK'sı bulunur
     if (D.parseRelease(u) && (await D.releaseStats(u, { fresh: true }))) return u;
+    // (2026-11-29) GitHub dışı sunucudaki APK bağlantısı olduğu gibi kullanılır (sunucu indirip denetler)
+    if (/^https:\/\/\S+$/i.test(u) && !/^https:\/\/([\w-]+\.)?github(usercontent)?\.com\//i.test(u)) return u;
     if (D.parseRelease(u)) { const p = D.parseRelease(u); u = p.owner + "/" + p.repo; }
     const r = D.parseRepo(u.replace(/^https?:\/\//i, "").replace(/^(www\.)?github\.com\//i, ""));
-    if (!r) throw new Error("APK kaynağı anlaşılmadı. GitHub deposunu (kullanici/depo) ya da APK bağlantısını yaz.");
+    if (!r) throw new Error("APK kaynağı anlaşılmadı. GitHub deposunu (kullanici/depo) ya da APK'nın indirme bağlantısını (https://…) yaz.");
     const info = await D.releases(r.owner + "/" + r.repo);
     const rel = D.rootRelease(info.releases.filter((x) => x.apks.length));
     if (!rel) throw new Error(`${r.owner}/${r.repo} deposunun sürümlerinde (Releases) APK yok.`);
