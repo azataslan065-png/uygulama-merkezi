@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T14:42:12.212Z",
+  "updatedAt": "2026-11-29T14:44:55.551Z",
   "apps": {
     "yali-kent": {
       "name": "Yalı Kent",
@@ -57,7 +57,7 @@
     },
     "skorbord": {
       "name": "Skorbord",
-      "version": "62",
+      "version": "1.0.0",
       "updated": "2026-11-28",
       "paket": "com.azat.skorbord",
       "apkMs": 1795850910000,
