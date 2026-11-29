@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-11-29T14:25:58.804Z",
+  "updatedAt": "2026-11-29T14:27:44.953Z",
   "apps": {
     "yali-kent": {
       "name": "Yalı Kent",
-      "version": "1.0.6",
-      "updated": "2026-11-29",
+      "version": "1.0.0",
+      "updated": "2026-11-28",
       "paket": "com.azat.yalikent",
       "apkMs": 1795962188000,
       "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-yali-kent-1795962187129.apk",
