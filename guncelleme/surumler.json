@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T14:49:46.382Z",
+  "updatedAt": "2026-11-29T23:25:40.144Z",
   "apps": {
     "yali-kent": {
       "name": "Yalı Kent",
@@ -13,10 +13,10 @@
     "haykir": {
       "name": "Haykir",
       "version": "1.0.0",
-      "updated": "2026-11-28",
+      "updated": "2026-11-29",
       "paket": "com.azat.haykir",
-      "apkMs": 1795876580000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-haykir-1795876580212.apk",
+      "apkMs": 1795994729316,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-haykir-1795994729316.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/haykir"
     },
     "uyanan-savasci": {
