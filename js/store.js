@@ -8,7 +8,7 @@
   const { $, $$, html, raw, I, toast, alertErr, modal, shareSheet, fmtNum, fmtDate, fmtSize, ago, appIcon, starsHtml, readImage } = UI;
   const D = UMData, C = UM_CONFIG;
   const view = $("#view");
-  const state = { sayac: {}, db: null, ozel: [], dev: [], offline: false, q: "", cat: "Tümü", stats: {}, invite: null, beta: {}, reviews: {}, inbox: [], busy: {}, pendingV: {}, cands: {} };
+  const state = { sayac: {}, db: null, ozel: [], dev: [], offline: false, q: "", cat: "Tümü", stats: {}, invite: null, beta: {}, reviews: {}, inbox: [], busy: {}, prog: {}, pendingV: {}, cands: {} };
   // Uygulama Merkezi Android uygulamasının içinde mi açıldı? (köprü: android/…/Ana.java "UMYerel")
   const Y = window.UMYerel || null;
   const STORE_APK = "https://github.com/" + C.repo.owner + "/" + C.repo.name + "/releases/download/apk/Uygulama-Merkezi.apk";
@@ -61,7 +61,7 @@
   const canRemove = () => !!(Y && typeof Y.kaldir === "function");
   function action(a) {
     if (isWeb(a)) return { label: "Aç", icon: I.open, k: "ac" };
-    if (state.busy[a.id] != null) return { label: state.busy[a.id], icon: I.dl, busy: true, k: "busy" };
+    if (state.busy[a.id] != null) return { label: state.busy[a.id], icon: I.dl, busy: true, k: "busy", p: state.prog[a.id] };
     const s = status(a);
     if (s === "ac") return { label: "Aç", icon: I.open, k: "ac" };
     if (s === "guncelle" || hasUpdate(a)) return { label: "Güncelle", icon: I.dl, k: "guncelle" };
@@ -73,8 +73,10 @@
   /* Düğmeler: kurulu değil → Yükle; kurulu → Kaldır + Aç; güncelleme var → Kaldır + Güncelle */
   function ctaHtml(a, kind) {
     const ac = action(a), id = UI.esc(a.id);
-    if (kind === "row") return `<button class="pill ${ac.k}${ac.busy ? " busy" : ""}" data-act="dl" data-id="${id}"><span>${UI.esc(ac.label)}</span></button>`;
-    const main = `<button class="btn primary${ac.busy ? " busy" : ""}" data-act="dl" data-id="${id}"><span>${UI.esc(ac.label)}</span></button>`;
+    const dolu = ac.busy && ac.p != null ? ` style="--p:${ac.p}%"` : "";
+    const yazi = ac.busy && /^%\d/.test(ac.label) && kind !== "row" ? "İndiriliyor " + ac.label : ac.label;
+    if (kind === "row") return `<button class="pill ${ac.k}${ac.busy ? " busy" : ""}${dolu ? " prog" : ""}" data-act="dl" data-id="${id}"${dolu}><span>${UI.esc(yazi)}</span></button>`;
+    const main = `<button class="btn primary${ac.busy ? " busy" : ""}${dolu ? " prog" : ""}" data-act="dl" data-id="${id}"${dolu}><span>${UI.esc(yazi)}</span></button>`;
     const rm = !ac.busy && canRemove() && !isWeb(a) && isInstalled(a) ? `<button class="btn outline" data-act="kaldir" data-id="${id}"><span>Kaldır</span></button>` : "";
     return rm + main;
   }
@@ -115,9 +117,9 @@
     const url = opt.url || (isWeb(a) ? a.webUrl : a.apkUrl), version = opt.version || a.version;
     if (!url) return alertErr(isWeb(a) ? "Adres yok" : "İndirme bağlantısı yok", `${a.name} için henüz bir ${isWeb(a) ? "web adresi" : "APK bağlantısı"} eklenmemiş.`);
     if (!isWeb(a) && Y) {   // mağaza uygulaması: tarayıcıya uğramadan indir ve kur
-      if (state.busy[a.id] != null) return toast("İniyor, biraz bekle", "info");
+      if (state.busy[a.id] != null) return toast("İndiriliyor, lütfen biraz bekleyin", "info");
       if (!opt.url && status(a) === "ac") { const i = pkgInfo(a); if (!Y.ac(i.paket)) toast("Uygulama açılamadı", "err"); return; }
-      state.busy[a.id] = "İniyor…"; state.pendingV[a.id] = opt.old ? null : version; refreshButtons(a.id);
+      state.busy[a.id] = "İndiriliyor…"; delete state.prog[a.id]; state.pendingV[a.id] = opt.old ? null : version; refreshButtons(a.id);
       if (!isOwner()) D.member.download(a, version, false);
       Y.kur(a.id, url);
       return;
@@ -151,6 +153,19 @@
   });
 
   /* ---------- mağaza uygulamasından gelen olaylar ---------- */
+  /* İlerleme olayları saniyede birkaç kez gelir: düğme baştan çizilmez, yalnız dolgu ve yazı güncellenir (dolgu akıcı ilerler) */
+  function ilerlemeGuncelle(id) {
+    const bs = $$(`[data-cta][data-id="${CSS.escape(id)}"] [data-act="dl"]`); if (!bs.length) return false;
+    let ok = true;
+    bs.forEach((b) => {
+      if (!b.classList.contains("busy")) { ok = false; return; }
+      const p = state.prog[id];
+      if (p != null) { b.classList.add("prog"); b.style.setProperty("--p", p + "%"); }
+      const sp = b.querySelector("span"); const lb = state.busy[id] || "";
+      if (sp) sp.textContent = /^%\d/.test(lb) && b.classList.contains("btn") ? "İndiriliyor " + lb : lb;
+    });
+    return ok;
+  }
   function refreshButtons(only) {
     $$("[data-cta]").forEach((c) => { const id = c.dataset.id; if (only && id !== only) return; const a = byId(id); if (a) c.innerHTML = ctaHtml(a, c.dataset.cta); });
   }
@@ -158,12 +173,18 @@
     if (!e) return;
     if (e.tur === "odak") { if (state.db) refreshButtons(); return; }
     const a = state.db && byId(e.id), name = a ? a.name : "Uygulama";
-    if (e.tur === "ilerleme") { state.busy[e.id] = e.toplam > 0 ? "%" + Math.min(100, Math.round(e.inen * 100 / e.toplam)) : (e.inen / 1048576).toFixed(1).replace(".", ",") + " MB"; }
-    else if (e.tur === "kuruluyor") state.busy[e.id] = "Kuruluyor…";
+    if (e.tur === "ilerleme") {
+      // (2026-11-29) Yükle düğmesi indirme ilerlemesini gösterir: düğme soldan sağa dolar, üzerinde yüzde yazar
+      const yuzde = e.toplam > 0 ? Math.min(100, Math.round(e.inen * 100 / e.toplam)) : null;
+      state.prog[e.id] = yuzde;
+      state.busy[e.id] = yuzde != null ? "%" + yuzde : (e.inen / 1048576).toFixed(1).replace(".", ",") + " MB";
+      if (ilerlemeGuncelle(e.id)) return;
+    }
+    else if (e.tur === "kuruluyor") { state.busy[e.id] = "Kuruluyor…"; state.prog[e.id] = 100; }
     else if (e.tur === "onay") { state.busy[e.id] = "Onay bekleniyor…"; toast("Açılan ekranda “Yükle”ye dokun", "info", 3500); }
     else if (e.tur === "izin") { delete state.busy[e.id]; UI.dialog({ title: "Bir kerelik izin", message: "Android, uygulama kurabilmek için Uygulama Merkezi'ne izin vermeni istiyor. Açılan ekranda “Bu kaynağa izin ver”i aç ve geri dön; kurulum kendiliğinden devam eder.", type: "info" }); }
     else if (e.tur === "bitti") {
-      delete state.busy[e.id];
+      delete state.busy[e.id]; delete state.prog[e.id];
       if (e.mesaj) alertErr(name + " kurulamadı", e.mesaj);
       else { if (state.pendingV[e.id]) D.user.markInstalled(e.id, state.pendingV[e.id]); toast(name + " kuruldu ✓", "ok"); if (a) refreshStats(a, true); }
       delete state.pendingV[e.id];
@@ -176,7 +197,7 @@
       const me = JSON.parse(Y.bilgi(STORE_PKG)); const s = await D.releaseStats(STORE_APK, { fresh: true });
       if (!s || !me.kurulu || me.zaman >= Date.parse(s.updated) - 120000) return;
       const ok = await UI.dialog({ title: "Uygulama Merkezi güncellemesi", message: "Mağaza uygulamasının yeni sürümü hazır (" + fmtSize(s.size) + ").", type: "info", actions: [{ label: "Sonra", value: false }, { label: "Güncelle", value: true, primary: true }] });
-      if (ok) { state.busy.__store = "İniyor…"; Y.kur("__store", STORE_APK); toast("Mağaza güncellemesi iniyor…", "info"); }
+      if (ok) { state.busy.__store = "İndiriliyor…"; Y.kur("__store", STORE_APK); toast("Mağaza güncellemesi indiriliyor, lütfen biraz bekleyin", "info"); }
     } catch {}
   }
 

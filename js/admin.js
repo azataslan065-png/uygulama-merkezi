@@ -16,7 +16,7 @@
     try {
       const me = JSON.parse(Y.bilgi("com.azat.uygulamamerkeziyonetim")); const s = await D.releaseStats(APK_ADMIN, { fresh: true });
       if (!s || !me.kurulu || me.zaman >= Date.parse(s.updated) - 120000) return;
-      if (await confirmDlg("Yönetim uygulaması güncellemesi", "Yeni sürüm hazır (" + fmtSize(s.size) + "). Şimdi kurulsun mu?", "Güncelle")) { window.UMYerelOlay = (e) => { if (e && e.tur === "ilerleme" && e.toplam) loading(true, "İniyor %" + Math.round(e.inen * 100 / e.toplam)); else if (e && e.tur === "onay") loading(false); else if (e && e.tur === "bitti") { loading(false); if (e.mesaj) alertErr("Kurulamadı", e.mesaj); } }; loading(true, "İniyor…"); Y.kur("__admin", APK_ADMIN); }
+      if (await confirmDlg("Yönetim uygulaması güncellemesi", "Yeni sürüm hazır (" + fmtSize(s.size) + "). Şimdi kurulsun mu?", "Güncelle")) { window.UMYerelOlay = (e) => { if (e && e.tur === "ilerleme" && e.toplam) loading(true, "İndiriliyor %" + Math.round(e.inen * 100 / e.toplam)); else if (e && e.tur === "onay") loading(false); else if (e && e.tur === "bitti") { loading(false); if (e.mesaj) alertErr("Kurulamadı", e.mesaj); } }; loading(true, "İndiriliyor…"); Y.kur("__admin", APK_ADMIN); }
     } catch {}
   }
   const view = $("#view");
@@ -161,15 +161,15 @@
       if (st.k === "busy") return;
       if (st.k === "web") { window.open(a.apkUrl, "_blank", "noopener"); return; }
       if (st.k === "ac") { if (!Y.ac(i.paket)) toast("Açılamadı", "err"); return; }
-      ownBusy[a.id] = "İniyor…"; ownRefresh(); Y.kur(a.id, a.apkUrl);
+      ownBusy[a.id] = "İndiriliyor…"; ownRefresh(); Y.kur(a.id, a.apkUrl);
     });
   }
   // Yönetim uygulamasından gelen kurulum olayları (kendi güncellemesi ve yönetici uygulamaları)
   window.UMYerelOlay = (e) => {
     if (!e) return;
     if (e.tur === "odak") { ownRefresh(); return; }
-    if (e.id === "__admin") { if (e.tur === "ilerleme" && e.toplam) loading(true, "İniyor %" + Math.round(e.inen * 100 / e.toplam)); else if (e.tur === "onay" || e.tur === "bitti") { loading(false); if (e.mesaj) alertErr("Kurulamadı", e.mesaj); } return; }
-    if (e.tur === "ilerleme") ownBusy[e.id] = e.toplam > 0 ? "%" + Math.min(100, Math.round(e.inen * 100 / e.toplam)) : "İniyor…";
+    if (e.id === "__admin") { if (e.tur === "ilerleme" && e.toplam) loading(true, "İndiriliyor %" + Math.round(e.inen * 100 / e.toplam)); else if (e.tur === "onay" || e.tur === "bitti") { loading(false); if (e.mesaj) alertErr("Kurulamadı", e.mesaj); } return; }
+    if (e.tur === "ilerleme") ownBusy[e.id] = e.toplam > 0 ? "%" + Math.min(100, Math.round(e.inen * 100 / e.toplam)) : "İndiriliyor…";
     else if (e.tur === "kuruluyor") ownBusy[e.id] = "Kuruluyor…";
     else if (e.tur === "onay") ownBusy[e.id] = "Onay bekleniyor…";
     else if (e.tur === "izin") { delete ownBusy[e.id]; dialog({ title: "Bir kerelik izin", message: "Açılan ekranda “Bu kaynağa izin ver”i aç ve geri dön.", type: "info" }); }
@@ -258,7 +258,7 @@
       const a = db.apps.find((x) => x.id === el.dataset.yeni); if (!a || a.kind === "web" || !a.kaynak) return;
       if (!(await D.pin.hasNew(a))) return;
       el.innerHTML = `<span class="badge upd">GITHUB'DA YENİ SÜRÜM</span> <button class="btn ghost sm" data-dene>Dene</button> <button class="btn ok sm" data-guncelle>Güncelle</button>`;
-      $("[data-dene]", el).onclick = () => { if (Y) { ownBusy[a.id] = "İniyor…"; Y.kur(a.id, a.kaynak); toast("Yeni sürüm bu telefona kuruluyor (yalnızca sen)", "info"); } else window.open(a.kaynak, "_blank", "noopener"); };
+      $("[data-dene]", el).onclick = () => { if (Y) { ownBusy[a.id] = "İndiriliyor…"; Y.kur(a.id, a.kaynak); toast("Yeni sürüm bu telefona kuruluyor (yalnızca sen)", "info"); } else window.open(a.kaynak, "_blank", "noopener"); };
       $("[data-guncelle]", el).onclick = () => updateFlow(a);
     });
   }
