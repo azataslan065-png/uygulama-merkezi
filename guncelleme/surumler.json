@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-11-30T00:53:02.549Z",
+  "updatedAt": "2026-11-30T01:00:09.209Z",
   "apps": {
     "kumbara": {
       "name": "Kumbara",
       "version": "1.0.0",
       "updated": "2026-11-30",
       "paket": "com.azat.kumbara",
-      "apkMs": 1795997737000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumbara-1795997736481.apk",
+      "apkMs": 1796000398000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumbara-1796000397280.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumbara"
     },
     "yali-kent": {
