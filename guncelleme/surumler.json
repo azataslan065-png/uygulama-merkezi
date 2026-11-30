@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-11-30T00:15:58.487Z",
+  "updatedAt": "2026-11-30T00:51:05.085Z",
   "apps": {
     "kumbara": {
       "name": "Kumbara",
-      "version": "1.0.0",
+      "version": "2",
       "updated": "2026-11-30",
       "paket": "com.azat.kumbara",
       "apkMs": 1795997737000,
