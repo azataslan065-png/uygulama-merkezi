@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-02T11:38:35.215Z",
+  "updatedAt": "2026-12-02T11:42:01.129Z",
   "apps": {
     "puan-tablosu": {
       "name": "Puan Tablosu",
-      "version": "1.3.3",
-      "updated": "2026-12-02",
+      "version": "108",
+      "updated": "2026-11-29",
       "paket": "com.azat.puantablosukok",
       "apkMs": 1796211507000,
       "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-puan-tablosu-1796211506021.apk",
