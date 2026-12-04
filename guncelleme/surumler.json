@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-04T21:22:28.954Z",
+  "updatedAt": "2026-12-04T21:46:52.129Z",
   "apps": {
     "izleme-yonetim": {
       "name": "İzleme Yönetim",
       "version": "7",
       "updated": "2026-12-04",
       "paket": "com.azat.izlemeyonetici",
-      "apkMs": 1796419341345,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-izleme-yonetim-1796419341345.apk",
+      "apkMs": 1796420808767,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-izleme-yonetim-1796420808767.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/izleme-yonetim"
     },
     "izleme-listem": {
@@ -15,7 +15,7 @@
       "version": "5",
       "updated": "2026-12-04",
       "paket": "com.azat.izlemelistem",
-      "apkMs": 1796419327595,
+      "apkMs": 1796419328000,
       "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-izleme-listem-1796419327595.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/izleme-listem"
     },
