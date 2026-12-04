@@ -860,6 +860,7 @@
         <label class="field"><span>Mağaza adı</span><input class="inp" id="sName" value="${st.name}" maxlength="40"></label>
         <label class="field"><span>Geliştirici adı (uygulama adının altında; uygulamada ayrıca yazılmadıysa)</span><input class="inp" id="sOwner" value="${st.owner}" maxlength="30"></label>
         <label class="field"><span>Slogan</span><input class="inp" id="sTag" value="${st.tagline}" maxlength="100"></label>
+        <label class="field"><span>Test sürümü yazısı (mağazada test sürümü olan uygulamalarda görünür; yalnızca yönetici değiştirir)</span><input class="inp" id="sBeta" value="${st.betaNot || ""}" maxlength="80" placeholder="Bu uygulama için test sürümü mevcut"></label>
         <label class="field"><span>Kategoriler</span><input class="inp" id="sCats" value="${db.categories.join(", ")}"><small>Virgülle ayır.</small></label>
         <input type="checkbox" id="sAuto" class="hidden" ${st.autoNotify ? "checked" : ""}>
         <button class="btn primary block" id="storeSave">Kaydet</button>
@@ -924,7 +925,7 @@
     };
     $("#storeSave").onclick = () => {
       if (nameClash($("#sOwner").value.trim(), "gel")) return;
-      st.name = $("#sName").value.trim() || "Uygulama Merkezi"; st.owner = $("#sOwner").value.trim(); st.tagline = $("#sTag").value.trim(); st.autoNotify = $("#sAuto").checked;
+      st.name = $("#sName").value.trim() || "Uygulama Merkezi"; st.owner = $("#sOwner").value.trim(); st.tagline = $("#sTag").value.trim(); st.betaNot = $("#sBeta").value.trim(); st.autoNotify = $("#sAuto").checked;
       const cats = $("#sCats").value.split(",").map((s) => s.trim()).filter(Boolean); if (cats.length) db.categories = [...new Set(cats)];
       save("Mağaza bilgileri kaydedildi");
       // (2026-11-28) "Sahibi" (mağazada uygulama adının altında görünen ad) ve mağaza adı yayını beklemeden hemen yansır
