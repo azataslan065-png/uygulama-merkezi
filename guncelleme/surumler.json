@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-04T21:47:09.590Z",
+  "updatedAt": "2026-12-04T21:47:20.968Z",
   "apps": {
     "izleme-yonetim": {
       "name": "İzleme Yönetim",
@@ -22,10 +22,10 @@
     "puan-tablosu": {
       "name": "Puan Tablosu",
       "version": "1.3.0",
-      "updated": "2026-11-29",
+      "updated": "2026-12-04",
       "paket": "com.azat.puantablosukok",
-      "apkMs": 1796211507000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-puan-tablosu-1796211506021.apk",
+      "apkMs": 1796420836353,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-puan-tablosu-1796420836353.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/puan-tablosu"
     },
     "kumbara-bank": {
