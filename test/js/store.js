@@ -1,5 +1,5 @@
 /* Uygulama Merkezi — kullanıcı tarafı (mağaza) · Play Store düzeni (2026-11-27)
- * Rotalar:  #/  ana sayfa · #/app/<id> detay · #/favoriler · #/bildirimler · #/paket/<paket>
+ * Rotalar:  #/  ana sayfa · #/app/<id> detay · #/gelistirici/<ad> geliştiricinin uygulamaları · #/favoriler · #/bildirimler · #/paket/<paket>
  * Davet: ?d=<kod> bağlantısıyla gelen ya da kodu elle giren kişi Firebase'e "claim" yazar;
  * veritabanı kuralları yalnızca iptal edilmemiş bir davetle giriş yapanlara kataloğu açar.
  */
@@ -69,7 +69,7 @@
   }
   /* Test sürümü: yalnızca yöneticinin bu kişi için açtığı uygulamalar; yalnızca site üzerinden açılır */
   const betaOf = (a) => { const b = state.beta[a.id]; return b && b.webUrl ? b : null; };
-  const betaNote = (a, cls = "") => betaOf(a) ? `<button class="beta-note ${cls}" data-beta="${UI.esc(a.id)}">${I.flask}<span>Bu uygulama için test sürümü mevcut</span></button>` : "";
+  const betaNote = (a, cls = "") => betaOf(a) ? `<button class="beta-note ${cls}" data-beta="${UI.esc(a.id)}">${I.flask}<span>${UI.esc((state.db.store && state.db.store.betaNot) || "Bu uygulama için test sürümü mevcut")}</span></button>` : "";
   /* Düğmeler: kurulu değil → Yükle; kurulu → Kaldır + Aç; güncelleme var → Kaldır + Güncelle */
   function ctaHtml(a, kind) {
     const ac = action(a), id = UI.esc(a.id);
@@ -213,6 +213,15 @@
   const loadAllStats = () => visibleApps().forEach((a) => refreshStats(a));
 
   /* ---------- ANA SAYFA ---------- */
+  // Geliştirici sayfası: geliştirici adına dokununca yalnızca o geliştiricinin uygulamaları
+  function devPage(ad) {
+    const list = visibleApps().filter((a) => devName(a) === ad);
+    view.innerHTML = html`<div class="view">
+      <h1 class="page-h">${ad}</h1>
+      <section class="sec"><div class="sec-h"><h2>Uygulamalar</h2><span>${list.length}</span></div>
+        ${list.length ? raw(`<div class="list">${list.map(row).join("")}</div>`) : raw('<p class="help" style="text-align:center;margin:30px 0">Bu geliştiricinin mağazada uygulaması yok.</p>')}</section>
+    </div>`.s;
+  }
   function home(favOnly = false) {
     const apps = visibleApps(), favs = D.user.favs();
     const cats = ["Tümü", ...state.db.categories.filter((c) => apps.some((a) => a.category === c))];
@@ -325,7 +334,7 @@
     view.innerHTML = html`<div class="view detail">
       <div class="d-bar"><button class="icon-btn" id="backBtn" aria-label="Geri">${raw(I.back)}</button><span class="sp"></span>
         <button class="icon-btn ${fav ? "on" : ""}" id="favBig" aria-label="Favori">${raw(fav ? I.star : I.starO)}</button><button class="icon-btn" id="shareBig" aria-label="Paylaş">${raw(I.share)}</button></div>
-      <div class="d-head">${appIcon(a)}<div class="d-ttl"><h1>${a.name}</h1><a class="dev" href="#/">${devName(a)}</a>
+      <div class="d-head">${appIcon(a)}<div class="d-ttl"><h1>${a.name}</h1><a class="dev" href="#/gelistirici/${encodeURIComponent(devName(a))}">${devName(a)}</a>
         <small>${raw([a.adminOnly ? "Yalnızca yönetici" : "", web ? "Web uygulaması" : "", "Sürüm " + UI.esc(a.version)].filter(Boolean).join(" · "))}</small></div></div>
       <div class="d-stats">
         <div><b id="rateStat">—</b><span id="rateN">puan yok</span></div>
@@ -496,6 +505,7 @@
     $$("#tabbar a").forEach((a) => a.classList.toggle("on", (a.dataset.tab === "fav" && h.startsWith("#/favoriler")) || (a.dataset.tab === "bell" && h.startsWith("#/bildirimler")) || (a.dataset.tab === "home" && !/^#\/(favoriler|bildirimler|app\/)/.test(h))));
     if (h.startsWith("#/paket/")) { const pk = decodeURIComponent(h.slice(8)), a = visibleApps().find((x) => pkgs(x).includes(pk)); if (a) { location.replace("#/app/" + encodeURIComponent(a.id)); return; } unknownPackage(pk); return; }
     if (h.startsWith("#/app/")) detail(decodeURIComponent(h.slice(6)));
+    else if (h.startsWith("#/gelistirici/")) devPage(decodeURIComponent(h.slice(14)));
     else if (h.startsWith("#/favoriler")) home(true);
     else if (h.startsWith("#/bildirimler")) inbox();
     else home(false);
