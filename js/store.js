@@ -137,10 +137,20 @@
     setTimeout(() => refreshStats(a, true), 4000);
   }
   // Test sürümü yalnızca site üzerinden açılır (uygulama olarak kurulmaz)
-  function openBeta(a) {
+  /* (2026-12-05) Test sayfası tek seferlik jetonla açılır (bkz. test-kapisi.js); kopyalanan bağlantı jetonsuzdur, test kapanınca da açılmaz.
+     Tarayıcıda açılır pencere engellenmesin diye pencere dokunuşla hemen açılır, adresi jeton gelince verilir. */
+  async function openBeta(a) {
     const b = betaOf(a); if (!b) return;
-    if (!isOwner()) D.member.download(a, b.version, true);
-    openLink(b.webUrl);
+    const w = Y ? null : window.open("about:blank", "_blank");
+    try {
+      const tok = await D.member.testGiris(a.id);
+      const url = b.webUrl + (b.webUrl.includes("#") ? "&" : "#") + "umgiris=" + tok;
+      if (!isOwner()) D.member.download(a, b.version, true);
+      if (w && !w.closed) w.location.href = url; else openLink(url);
+    } catch (e) {
+      if (w && !w.closed) w.close();
+      alertErr("Test açılamadı", "Test erişimi doğrulanamadı. Test sürümü kapatılmış ya da erişimin kaldırılmış olabilir.");
+    }
   }
 
   document.addEventListener("click", (e) => {

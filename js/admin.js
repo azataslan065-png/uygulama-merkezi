@@ -653,6 +653,9 @@
             <label class="field"><span>Tarih</span><input class="inp" type="date" name="b_updated" value="${(b.updated || new Date().toISOString().slice(0, 10)).slice(0, 10)}"></label></div>
           <label class="field"><span>Test sitesi adresi</span><input class="inp" name="b_url" value="${b.webUrl}" inputmode="url" placeholder="https://azataslan065-png.github.io/…/test/"></label>
           <label class="field"><span>Testçilere notlar</span><textarea class="inp sm" name="b_notes" placeholder="Her satıra bir not: neyi denesinler?">${lines(b.notes)}</textarea></label>
+          <p class="help">Test sitesinin &lt;head&gt; kısmına bu satır eklenmeli (diğer betiklerden önce). Ekli değilse bağlantıyı bilen herkes test kapandıktan sonra da girebilir; ekliyse test kapanınca “Test sona erdi”, mağaza dışından gelene “Erişim kapalı” çıkar.</p>
+          <div class="linkbox"><code id="kapiKod"></code><button type="button" class="btn sm ghost" id="cpKapi">${raw(I.copy)}Kopyala</button></div>
+          <p class="help" id="kapiDurum"></p>
           ${a.beta ? raw('<button type="button" class="btn ok block" id="promote">Test sürümünü herkese yayınla</button>') : ""}
         </div>
       </section>
@@ -682,6 +685,17 @@
     const kindSync = () => { $$("[data-for]", f).forEach((el) => el.classList.toggle("hidden", el.dataset.for !== F.kind.value)); };
     F.kind.onchange = kindSync; kindSync();
     const betaSync = () => $("#betaFields").classList.toggle("hidden", !F.hasBeta.checked);
+    // test erişim kapısı satırı ve test sitesinde ekli olup olmadığı
+    const kapiKod = () => `<script src="${C.siteUrl}test-kapisi.js" data-uygulama="${(F.id && F.id.value.trim()) || a.id || "UYGULAMA-KIMLIGI"}"></script>`;
+    const kapiBak = async () => {
+      $("#kapiKod").textContent = kapiKod(); const d = $("#kapiDurum"), u = F.b_url.value.trim(); d.textContent = "";
+      if (!/^https:\/\//.test(u)) return;
+      try { const t = await (await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" })).text();
+        d.innerHTML = /test-kapisi\.js/.test(t) ? "✅ Test sitesinde erişim kapısı ekli." : "⚠️ Test sitesinde erişim kapısı yok: test kapatılsa da bağlantıyla girilebilir.";
+      } catch { d.textContent = ""; }
+    };
+    $("#cpKapi").onclick = () => copy(kapiKod(), "Satır kopyalandı");
+    F.b_url.addEventListener("change", kapiBak); kapiBak();
     F.hasBeta.onchange = betaSync; betaSync();
     if (!existing) F.name.addEventListener("input", () => { if (!F.id.dataset.touched) F.id.value = slug(F.name.value); });
     F.id.addEventListener("input", () => { F.id.dataset.touched = 1; F.id.value = slug(F.id.value); });
