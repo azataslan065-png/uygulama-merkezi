@@ -14,13 +14,15 @@
    · (2026-12-05, kullanıcı: "7 günlük sınırı kaldır; test açılınca veya kapanınca anlık olacak") Açık/kapalı bilgisi canlı dinlenir
      (Firebase REST akışı, EventSource): test kapatılınca sayfadaki kişi o an "Test sona erdi" görür; yeniden açılınca daha önce
      mağazadan girmiş kişinin sayfası kendiliğinden açılır. İzin süresiz; yalnızca test açıkken geçerli.
-   · data-uygulama birden çok kimlik alabilir (boşlukla): sayfa birden çok uygulamanın test sayfasıysa (ör. liste + yönetici).
+   · data-uygulama TEK kimlik alır; her test sayfası yalnızca kendi uygulamasının testine bağlıdır.
    · Firebase SDK gerekmez (herkese açık REST okuması); her alan adında (diğer geliştiricilerin siteleri dahil) çalışır.
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   var s = document.currentScript || {}, ds = s.dataset || {};
-  var APPS = String(ds.uygulama || '').split(/[\s,]+/).filter(Boolean), APP = APPS[0] || '', KOK = ds.kok || (/\/uygulama-merkezi\/test\//.test(s.src || '') ? 'umtest' : 'um');
+  // (2026-12-05) GÜVENLİK: sayfa yalnızca TEK uygulamanın testine bağlanır. Önceden birden çok kimlik "biri açıksa açık" sayılıyordu;
+  // İzleme Listem testi kapatılınca, aynı sayfaya bağlı İzleme Yönetim testi açık kaldığı için kopyalanan bağlantı girmeye devam ediyordu.
+  var APPS = String(ds.uygulama || '').split(/[\s,]+/).filter(Boolean).slice(0, 1), APP = APPS[0] || '', KOK = ds.kok || (/\/uygulama-merkezi\/test\//.test(s.src || '') ? 'umtest' : 'um');
   var DB = 'https://superlig-208e3-default-rtdb.europe-west1.firebasedatabase.app/';
   var UM = KOK === 'umtest' ? 'https://azataslan065-png.github.io/uygulama-merkezi/test/' : 'https://azataslan065-png.github.io/uygulama-merkezi/';
   var IZIN = 'umTestIzin:' + KOK + ':' + APPS.join('+'), JETON_OMRU = 30 * 60e3, kapaliGosterildi = false;
