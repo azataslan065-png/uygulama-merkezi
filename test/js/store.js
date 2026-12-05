@@ -30,7 +30,10 @@
 
   /* ---------- yardımcılar ---------- */
   const allApps = () => state.db.apps.concat(state.ozel, state.dev);
-  const visibleApps = () => allApps().filter((a) => !a.hidden);
+  /* (2026-12-05) Zamanlanmış yayın: yayın zamanı gelmemiş uygulama görünmez; "Yakında" işaretliyse kartı görünür ama indirilemez.
+     Mağaza sahibi her şeyi görür. */
+  const yakindaMi = (a) => !!(a.yayin && a.yayin > Date.now());
+  const visibleApps = () => allApps().filter((a) => !a.hidden && (!yakindaMi(a) || a.yakinda || isOwner()));
   const byId = (id) => visibleApps().find((a) => a.id === id);
   const isWeb = (a) => a.kind === "web";
   const isOwner = () => !!(state.invite && state.invite.owner);
@@ -60,6 +63,7 @@
   const isInstalled = (a) => { const s = status(a); return s === "ac" || s === "guncelle"; };
   const canRemove = () => !!(Y && typeof Y.kaldir === "function");
   function action(a) {
+    if (yakindaMi(a) && !isOwner()) return { label: "Yakında", icon: I.dl, k: "yakinda", busy: true };
     if (isWeb(a)) return { label: "Aç", icon: I.open, k: "ac" };
     if (state.busy[a.id] != null) return { label: state.busy[a.id], icon: I.dl, busy: true, k: "busy", p: state.prog[a.id] };
     const s = status(a);
@@ -68,8 +72,12 @@
     return { label: "Yükle", icon: I.dl, k: "yukle" };
   }
   /* Test sürümü: yalnızca yöneticinin bu kişi için açtığı uygulamalar; yalnızca site üzerinden açılır */
-  const betaOf = (a) => { const b = state.beta[a.id]; return b && b.webUrl ? b : null; };
-  const betaNote = (a, cls = "") => betaOf(a) ? `<button class="beta-note ${cls}" data-beta="${UI.esc(a.id)}">${I.flask}<span>${UI.esc((state.db.store && state.db.store.betaNot) || "Bu uygulama için test sürümü mevcut")}</span></button>` : "";
+  // (2026-12-05) Zamanlı test: başlamamışsa "yakında" (geri sayım), bitmişse hiç görünmez
+  const betaOf = (a) => { const b = state.beta[a.id]; return b && b.webUrl && D.betaDurum(b) !== "bitti" ? b : null; };
+  const betaNote = (a, cls = "") => { const b = betaOf(a); if (!b) return "";
+    if (D.betaDurum(b) === "yakinda") return `<div class="beta-note ${cls}" style="opacity:.85">${I.flask}<span>Test ${UI.esc(UI.fmtZaman(b.bas))}'de başlıyor · <b data-geri="${b.bas}">${UI.geriSayim(b.bas)}</b></span></div>`;
+    const son = b.bit && b.bit - Date.now() < 864e5 ? ` · <b style="color:#ffb020">Son gün · <span data-geri="${b.bit}">${UI.geriSayim(b.bit)}</span></b>` : "";
+    return `<button class="beta-note ${cls}" data-beta="${UI.esc(a.id)}">${I.flask}<span>${UI.esc((state.db.store && state.db.store.betaNot) || "Bu uygulama için test sürümü mevcut")}${son}</span></button>`; };
   /* Düğmeler: kurulu değil → Yükle; kurulu → Kaldır + Aç; güncelleme var → Kaldır + Güncelle */
   function ctaHtml(a, kind) {
     const ac = action(a), id = UI.esc(a.id);
@@ -105,7 +113,7 @@
     return html`<div class="app-row" style="animation-delay:${Math.min(i, 10) * 35}ms" data-id="${a.id}">
       <a class="ar-main" href="#/app/${encodeURIComponent(a.id)}">${appIcon(a)}
         <div class="ar-t"><b>${a.name}</b>${a.short ? html`<span class="ar-s">${a.short}</span>` : ""}<small>${raw(meta.map((m) => UI.esc(m)).join(" · "))}</small>
-          ${a.adminOnly ? raw('<em class="tag adm">Yönetici</em>') : ""}${hasUpdate(a) ? raw('<em class="tag upd">Güncelleme</em>') : ""}${betaOf(a) ? raw('<em class="tag beta">Test sürümü mevcut</em>') : ""}</div></a>
+          ${a.adminOnly ? raw('<em class="tag adm">Yönetici</em>') : ""}${hasUpdate(a) ? raw('<em class="tag upd">Güncelleme</em>') : ""}${betaOf(a) ? raw(D.betaDurum(betaOf(a)) === "yakinda" ? '<em class="tag beta">Test yakında</em>' : '<em class="tag beta">Test sürümü mevcut</em>') : ""}${yakindaMi(a) ? raw(`<em class="tag beta">Yakında · ${UI.esc(UI.fmtZaman(a.yayin))}</em>`) : ""}</div></a>
       <div class="ar-cta" data-cta="row" data-id="${a.id}">${raw(ctaHtml(a, "row"))}</div>
     </div>`.s;
   }
@@ -114,6 +122,7 @@
   function openLink(url) { const l = document.createElement("a"); l.href = url; l.rel = "noopener"; l.target = "_blank"; document.body.append(l); l.click(); l.remove(); }
   async function download(a, opt = {}) {
     if (!a) return;
+    if (yakindaMi(a) && !isOwner()) return toast(`${a.name} ${UI.fmtZaman(a.yayin)}'de çıkıyor`, "warn", 3000);
     const url = opt.url || (isWeb(a) ? a.webUrl : a.apkUrl), version = opt.version || a.version;
     if (!url) return alertErr(isWeb(a) ? "Adres yok" : "İndirme bağlantısı yok", `${a.name} için henüz bir ${isWeb(a) ? "web adresi" : "APK bağlantısı"} eklenmemiş.`);
     if (!isWeb(a) && Y) {   // mağaza uygulaması: tarayıcıya uğramadan indir ve kur
@@ -140,7 +149,7 @@
   /* (2026-12-05) Test sayfası tek seferlik jetonla açılır (bkz. test-kapisi.js); kopyalanan bağlantı jetonsuzdur, test kapanınca da açılmaz.
      Tarayıcıda açılır pencere engellenmesin diye pencere dokunuşla hemen açılır, adresi jeton gelince verilir. */
   async function openBeta(a) {
-    const b = betaOf(a); if (!b) return;
+    const b = betaOf(a); if (!b || D.betaDurum(b) !== "acik") return;
     const w = Y ? null : window.open("about:blank", "_blank");
     try {
       const tok = await D.member.testGiris(a.id);
@@ -352,6 +361,7 @@
         ${web ? "" : html`<div><b data-dl="${a.id}">${fmtNum(downloadsOf(a))}</b><span>indirme</span></div>`}
         <div><b>${web ? "Tarayıcı" : a.minAndroid ? a.minAndroid + "+" : "—"}</b><span>${web ? "açılır" : "Android"}</span></div>
       </div>
+      ${yakindaMi(a) ? html`<div class="beta-note big" style="opacity:.9">${raw(I.cloud)}<span>${a.name} ${UI.fmtZaman(a.yayin)}'de çıkıyor · <b data-geri="${a.yayin}">${UI.geriSayim(a.yayin)}</b></span></div>` : ""}
       <div class="d-cta" data-cta="detail" data-id="${a.id}">${raw(ctaHtml(a, "detail"))}</div>
       ${b ? raw(betaNote(a, "big")) : ""}
       ${media.length ? html`<div class="gallery">${raw(media.map((m, i) => m.type === "video" ? playerHtml(m) : `<div class="shot"><img src="${UI.esc(m.src)}" alt="Ekran görüntüsü ${i}" loading="lazy" decoding="async"></div>`).join(""))}</div>` : ""}
@@ -361,7 +371,7 @@
         ${a.features.length ? html`<div class="feat">${a.features.map((f) => html`<span>${f}</span>`)}</div>` : ""}
         ${a.category ? html`<div class="feat cat"><span>${a.category}</span></div>` : ""}</section>
       ${a.whatsNew.length ? html`<section class="block"><div class="block-h"><h2>Yenilikler</h2></div><small class="muted">${fmtDate(a.updated)}</small><ul class="whats">${a.whatsNew.map((x) => html`<li>${x}</li>`)}</ul></section>` : ""}
-      ${b ? html`<section class="block"><div class="block-h"><h2>Test sürümü</h2></div><div class="beta-card"><div><b>Sürüm ${b.version}</b><small>${fmtDate(b.updated)} · yalnızca site üzerinden açılır</small></div>
+      ${b ? html`<section class="block"><div class="block-h"><h2>Test sürümü</h2></div><div class="beta-card"><div><b>Sürüm ${b.version}</b><small>${fmtDate(b.updated)} · yalnızca site üzerinden açılır${b.bas || b.bit ? " · " + [b.bas ? UI.fmtZaman(b.bas) : "şimdi", b.bit ? UI.fmtZaman(b.bit) : "süresiz"].join(" – ") : ""}</small></div>
         ${b.notes.length ? html`<ul>${b.notes.map((n) => html`<li>${n}</li>`)}</ul>` : ""}</div></section>` : ""}
       <section class="block" id="reviewsBlock"><div class="block-h"><h2>Puan ve yorumlar</h2></div><div id="reviews"><div class="sk" style="height:90px;border-radius:16px"></div></div></section>
       ${a.knownIssues.length ? html`<section class="block"><div class="block-h"><h2>Bilinen hatalar</h2></div><ul class="whats warn">${a.knownIssues.map((k) => html`<li>${k}</li>`)}</ul></section>` : ""}
@@ -553,7 +563,10 @@
       state.beta = await D.loadBeta(inv);
       // Yönetici uygulamalarının test sürümü kendi kaydında gelir; uygulamayı görebilen kişi testini de görür
       state.ozel.forEach((a) => { if (a.beta && a.beta.webUrl && !state.beta[a.id]) state.beta[a.id] = a.beta; });
+      // Geliştirici uygulamalarının test sürümü (2026-12-05): mağazadaki herkese açıktır, kendi aralığında açılır ve kapanır
+      state.dev.forEach((a) => { if (a.beta && a.beta.webUrl && !state.beta[a.id]) state.beta[a.id] = a.beta; });
       $("#storeName").textContent = r.db.store.name; document.title = r.db.store.name;
+      zamanKur();
       render();
       if (!owner) D.member.touch(inv);
       loadAllStats(); notifyUpdates(); loadInbox(); setTimeout(storeSelfUpdate, 2500);
@@ -570,6 +583,15 @@
       view.innerHTML = html`<div class="empty" style="margin-top:24px"><div class="em">${raw(I.cloud)}</div><h3>Mağaza yüklenemedi</h3><p>${e.message}</p><button class="btn primary" style="margin-top:16px" onclick="location.reload()"><span>Tekrar dene</span></button></div>`.s;
     }
   }
+  /* (2026-12-05) Zaman sınırı (yayın, güncelleme, test başlangıç/bitiş) gelince sayfa yenilenmeden uygulanır ve yeniden çizilir */
+  function zamanKur() { UI.sinirKur(D.nextEdge(allApps(), state.beta)); }
+  document.addEventListener("umZamanSiniri", () => {
+    if (!state.db) return; const now = Date.now();
+    allApps().forEach((a) => D.applyDue(a, now));
+    zamanKur();
+    if (!/^#\/bildirimler/.test(location.hash)) render();
+    notifyUpdates();
+  });
   async function boot() {
     skeleton();
     try {

@@ -1,0 +1,75 @@
+# ZAMANLAYICI (2026-12-05, kullanıcı: "yayın tarihi girilecek ve ilgili zaman aralığında uygulama merkezine yüklenecek";
+# "GitHub'da çalışan zamanlayıcı ... olabildiğince kısa tut, anlık gibi olsun").
+# Uygulamaların zorunlu güncelleme denetimi guncelleme/surumler.json (test mağazası: surumler-test.json) dosyasını okur.
+# Zamanlanmış bir güncelleme yayınlanınca dosyada eski sürüm kalır, yenisi "bekleyen" içinde durur. Bu görev dosya her
+# değiştiğinde başlar, bir sonraki "bekleyen" zamanına kadar UYUR ve tam o anda dosyaya işler (saniyeler; ardından GitHub Pages
+# yayını ~1 dk). Bekleyen yoksa hemen biter. Saatlik zamanlayıcı yalnızca yedektir.
+name: Zamanlayici
+on:
+  push:
+    branches: [main]
+    paths: [guncelleme/surumler.json, guncelleme/surumler-test.json, .github/workflows/zamanlayici.yml]
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: zamanlayici
+  cancel-in-progress: true
+jobs:
+  isle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bekleyen surumleri zamaninda isle
+        id: isle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - <<'PY'
+          import json, os, subprocess, time
+          DOSYALAR = ['guncelleme/surumler.json', 'guncelleme/surumler-test.json']
+          BASLA, SURE = time.time(), 5.7 * 3600
+          def ms(): return int(time.time() * 1000)
+          def isle():
+              degisen, sonraki = [], None
+              for d in DOSYALAR:
+                  if not os.path.exists(d): continue
+                  j = json.load(open(d, encoding='utf-8')); var = False
+                  for k, a in (j.get('apps') or {}).items():
+                      b = a.get('bekleyen') if isinstance(a, dict) else None
+                      if not b or not b.get('t'): continue
+                      if b['t'] <= ms():
+                          for f in ('version', 'updated', 'apkMs', 'url'):
+                              if b.get(f) not in (None, ''): a[f] = b[f]
+                          a.pop('bekleyen', None); var = True; print('Zamanı geldi:', d, k, a.get('version'))
+                      else:
+                          sonraki = b['t'] if sonraki is None else min(sonraki, b['t'])
+                  if var:
+                      open(d, 'w', encoding='utf-8').write(json.dumps(j, ensure_ascii=False, indent=2) + '\n'); degisen.append(d)
+              if degisen:
+                  subprocess.run(['git', 'add'] + degisen, check=True)
+                  subprocess.run(['git', 'commit', '-qm', 'Zamanlanmış güncelleme yayına girdi [skip ci]'], check=True)
+                  for _ in range(5):
+                      if subprocess.run(['git', 'push', '-q', 'origin', 'HEAD:main']).returncode == 0: break
+                      subprocess.run(['git', 'pull', '-q', '--rebase', 'origin', 'main'], check=True)
+              return sonraki
+          while True:
+              subprocess.run(['git', 'pull', '-q', '--rebase', 'origin', 'main'])
+              n = isle()
+              if n is None: print('Bekleyen yok'); break
+              kalan = BASLA + SURE - time.time()
+              bekle = max(0.2, (n - ms()) / 1000 + 0.3)
+              if bekle > kalan:
+                  open(os.environ['GITHUB_OUTPUT'], 'a').write('yeniden=1\n'); print('Süre doluyor, yeniden başlatılacak'); break
+              print('Sonraki bekleyen', time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(n / 1000)), 'UTC; uyunuyor', round(bekle), 'sn')
+              time.sleep(bekle)
+          PY
+      - name: Kendini yeniden baslat
+        if: steps.isle.outputs.yeniden == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run zamanlayici.yml --ref main -R "$GITHUB_REPOSITORY"

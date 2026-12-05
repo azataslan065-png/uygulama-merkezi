@@ -23,9 +23,53 @@
 
   /* ---------- şema ---------- */
   const EMPTY = { schema: 2, store: { name: "Uygulama Merkezi", owner: "", tagline: "", updatedAt: "", autoNotify: true }, categories: ["Oyun", "Araçlar"], apps: [] };
+  /* (2026-12-05, kullanıcı: "test sürümünün ne zaman başlayacağını ve biteceğini tarih aralığı olarak belirleyip kaydedecek ... uygulama
+     merkezine uygulama yüklerken veya güncelleme kurarken ... yayın tarihi girilecek") ZAMANLAMA:
+     · Test sürümü: beta.bas / beta.bit (ms; 0 = sınırsız). Test yalnızca bu aralıkta açıktır. Sunucu da aynı aralığı uygular (Firebase
+       kuralları test giriş anahtarını sunucu saatine göre yalnızca aralıkta üretir; telefon saatini değiştirmek işe yaramaz).
+     · Yayın: taslaktaki app.zaman = { t, yakinda }. t gelecekteyse yayınlanan katalogda yeni uygulama "yayin: t" ile gizli bekler,
+       güncellemede ise kullanıcılar eski sürümü görür ve yeni sürüm "bekleyen" içinde bekler. Zamanı gelince mağaza bunu o an uygular;
+       sunucudaki görev (futbol-ligi um-gelistirici.js) de veritabanına, depo görevi (zamanlayici.yml) de sürüm dosyasına işler. */
+  const num = (v) => (Number.isFinite(+v) && +v > 0 ? Math.round(+v) : 0);
   function normBeta(b) {
     if (!b || !(b.version || b.apkUrl || b.webUrl)) return null;
-    return { version: String(b.version || ""), apkUrl: b.apkUrl || "", webUrl: b.webUrl || "", notes: list(b.notes), updated: b.updated || today() };
+    return { version: String(b.version || ""), apkUrl: b.apkUrl || "", webUrl: b.webUrl || "", notes: list(b.notes), updated: b.updated || today(), bas: num(b.bas), bit: num(b.bit) };
+  }
+  // Test sürümünün şu anki durumu: "yakinda" (başlamadı) · "acik" · "bitti"
+  function betaDurum(b, now = Date.now()) {
+    if (!b || !b.webUrl) return "yok";
+    if (b.bas && now < b.bas) return "yakinda";
+    if (b.bit && now >= b.bit) return "bitti";
+    return "acik";
+  }
+  // Yayında kullanıcıya giden sürüm alanları (zamanlanmış güncellemede bunlar bekler)
+  const REL = ["version", "apkUrl", "apkMs", "kaynak", "size", "updated", "whatsNew", "changelog", "webUrl", "minAndroid"];
+  function normZaman(z) { return z && num(z.t) ? { t: num(z.t), yakinda: !!z.yakinda } : null; }
+  function normBekleyen(x) { if (!x || !num(x.t)) return null; const o = { t: num(x.t) }; REL.forEach((k) => { if (x[k] !== undefined) o[k] = x[k]; }); return o; }
+  /* Zamanı gelen bekleyen sürüm ve yayın tarihi uygulanır (mağaza bunu her açılışta ve zaman sınırı geçince yapar) */
+  function applyDue(a, now = Date.now()) {
+    if (!a) return a;
+    if (a.bekleyen && a.bekleyen.t <= now) { REL.forEach((k) => { if (a.bekleyen[k] !== undefined) a[k] = a.bekleyen[k]; }); a.bekleyen = null; }
+    if (a.yayin && a.yayin <= now) { a.yayin = 0; a.yakinda = false; }
+    return a;
+  }
+  /* Yayındaki katalog → düzenleme taslağı: bekleyen güncelleme ve yayın tarihi yeniden "zaman" alanına döner
+     (yoksa taslaktan yeniden yayınlarken zamanlanmış güncelleme kaybolurdu) */
+  function toDraft(db) {
+    const c = JSON.parse(JSON.stringify(db)), now = Date.now();
+    c.apps.forEach((a) => {
+      if (a.bekleyen && a.bekleyen.t > now) { REL.forEach((k) => { if (a.bekleyen[k] !== undefined) a[k] = a.bekleyen[k]; }); a.zaman = { t: a.bekleyen.t, yakinda: false }; }
+      else if (a.yayin && a.yayin > now) a.zaman = { t: a.yayin, yakinda: !!a.yakinda };
+      a.bekleyen = null; a.yayin = 0; a.yakinda = false;
+    });
+    return c;
+  }
+  // Bir sonraki zaman sınırı (geri sayımlar ve yeniden çizim için)
+  function nextEdge(apps, betas, now = Date.now()) {
+    let n = Infinity; const al = (t) => { if (t && t > now && t < n) n = t; };
+    (apps || []).forEach((a) => { if (!a) return; al(a.yayin); al(a.bekleyen && a.bekleyen.t); if (a.beta) { al(a.beta.bas); al(a.beta.bit); } });
+    Object.values(betas || {}).forEach((b) => { if (b) { al(b.bas); al(b.bit); } });
+    return n === Infinity ? 0 : n;
   }
   function normApp(a) {
     return {
@@ -47,7 +91,9 @@
       adminOnly: !!a.adminOnly,
       // Geliştirici başvurusundan geldiyse: geliştirici kodu ve görünen adı
       dev: a.dev || "", devId: a.devId || "", devName: a.devName || "",
-      beta: normBeta(a.beta)
+      beta: normBeta(a.beta),
+      // zamanlama: taslakta "zaman", yayındaki katalogda "yayin" (yeni uygulama) ya da "bekleyen" (güncelleme)
+      zaman: normZaman(a.zaman), yayin: num(a.yayin), yakinda: !!a.yakinda, bekleyen: normBekleyen(a.bekleyen)
     };
   }
   function normalize(db) {
@@ -56,7 +102,7 @@
       schema: 2,
       store: Object.assign({}, EMPTY.store, db.store || {}),
       categories: arr(db.categories).length ? arr(db.categories) : EMPTY.categories.slice(),
-      apps: arr(db.apps).filter((a) => a && a.id).map(normApp)
+      apps: arr(db.apps).filter((a) => a && a.id).map(normApp).map((a) => applyDue(a))
     };
   }
   const linkOf = (a) => (a.kind === "web" ? a.webUrl : a.apkUrl);
@@ -195,6 +241,19 @@
       if (s && s.updated) { if (isPinned(a.apkUrl) || !a.apkMs) a.apkMs = Date.parse(s.updated) || a.apkMs; if (!a.size && s.size) a.size = (s.size / 1048576).toFixed(1).replace(".", ",") + " MB"; }
     }));
     out.store.updatedAt = new Date().toISOString();
+    // ZAMANLANMIŞ YAYIN: taslaktaki "zaman" gelecekteyse kullanıcıya giden sürüm alanları yayındaki eski hâlinde kalır
+    const simdi = Date.now(), eskiler = new Map(((prev && prev.apps) || []).map((x) => [x.id, x]));
+    out.apps.forEach((a) => {
+      const z = a.zaman; a.yayin = 0; a.yakinda = false; a.bekleyen = null;
+      if (!z || !z.t || z.t <= simdi) return;
+      const o = eskiler.get(a.id);
+      if (o && !(o.yayin && o.yayin > simdi)) {
+        const yeni = { t: z.t }; REL.forEach((k) => { yeni[k] = a[k]; a[k] = o[k] !== undefined ? o[k] : a[k]; });
+        a.bekleyen = JSON.parse(JSON.stringify(yeni));
+      } else { a.yayin = z.t; a.yakinda = !!z.yakinda; }
+    });
+    const zamansiz = (a) => { const c = Object.assign({}, a); delete c.zaman; if (!c.yayin) { delete c.yayin; delete c.yakinda; } if (!c.bekleyen) delete c.bekleyen; return c; };
+    out.apps = out.apps.map(zamansiz);
     const beta = {};
     out.apps.forEach((a) => { if (a.beta && !a.adminOnly) beta[a.id] = a.beta; });
     const strip = (a) => { const c = Object.assign({}, a); delete c.beta; return c; };
@@ -207,7 +266,8 @@
     await FB.set("ozel", ozel.length ? ozel : null);
     await FB.set("beta", Object.keys(beta).length ? beta : null);
     // (2026-12-05) Test erişim kapısı (test-kapisi.js): testi açık uygulamalar herkese açık listede; kapanan test sayfası "Test sona erdi" der
-    const acik = {}; out.apps.forEach((a) => { if (a.beta && a.beta.webUrl) acik[a.id] = true; });
+    // (zamanlı test) aralık varsa {bas, bit} yazılır; kurallar ve kapı bu aralığı uygular. Bitmiş test listeye girmez.
+    const acik = {}; out.apps.forEach((a) => { const b = a.beta; if (!b || !b.webUrl || betaDurum(b, simdi) === "bitti") return; acik[a.id] = b.bas || b.bit ? { bas: b.bas || 0, bit: b.bit || 0 } : true; });
     await FB.set("testAcik", Object.keys(acik).length ? acik : null);
     // duyurular
     const news = changes(prev, normalize(out));
@@ -225,7 +285,10 @@
       onStep("Sürüm dosyası yazılıyor…");
       /* Yönetici uygulaması da dosyada kalır (o uygulamanın kendi zorunlu güncelleme denetimi bunu okur; yalnızca o paketi kurmuş
          cihazı ilgilendirir) ama "yonetici" işaretlidir: mağaza onu kimseye göstermez, yönlendirmeyi Yönetim uygulamasına yapar. */
-      const v = {}; out.apps.filter((a) => !a.hidden).forEach((a) => (v[a.id] = Object.assign({ name: a.name, version: a.version, updated: a.updated, paket: pkgsOf(a)[0] || "", apkMs: a.apkMs || 0, url: linkOf(a), store: (C.rootUrl || C.siteUrl) + "#/app/" + encodeURIComponent(a.id) }, a.adminOnly ? { yonetici: true } : {})));
+      /* (zamanlı yayın) Yayın tarihi gelmemiş yeni uygulama dosyaya girmez; zamanlanmış güncelleme eski sürümle girer, yenisi "bekleyen"de
+         durur ve depodaki zamanlayıcı görevi (uygulama-merkezi/.github/workflows/zamanlayici.yml) zamanı gelince dosyaya işler. */
+      const v = {}; out.apps.filter((a) => !a.hidden && !(a.yayin && a.yayin > simdi)).forEach((a) => (v[a.id] = Object.assign({ name: a.name, version: a.version, updated: a.updated, paket: pkgsOf(a)[0] || "", apkMs: a.apkMs || 0, url: linkOf(a), store: (C.rootUrl || C.siteUrl) + "#/app/" + encodeURIComponent(a.id) }, a.adminOnly ? { yonetici: true } : {},
+        a.bekleyen ? { bekleyen: { t: a.bekleyen.t, version: a.bekleyen.version, updated: a.bekleyen.updated, apkMs: a.bekleyen.apkMs || 0, url: a.kind === "web" ? a.bekleyen.webUrl : a.bekleyen.apkUrl } } : {})));
       try { await GitHub.put(C.versionsPath, b64FromText(JSON.stringify({ updatedAt: out.store.updatedAt, apps: v }, null, 2) + "\n"), "Sürüm dosyası güncellendi"); }
       catch (e) { versionsNote = "Sürüm dosyası yazılamadı: " + e.message; }
     } else versionsNote = "GitHub anahtarı olmadığı için uygulama içi güncelleme dosyası yazılmadı.";
@@ -425,13 +488,14 @@
       const web = x.kind === "web", main = web ? x.webUrl : x.apkUrl;
       if (!main || PH.test(main)) return;
       const ok = (u) => (u && !PH.test(u) ? u : "");
-      out.push(Object.assign(normApp({
+      out.push(Object.assign(applyDue(normApp({
         id: "g-" + code + "-" + id, name: x.name, short: x.short, description: x.description, category: x.category, kind: web ? "web" : "apk",
         webUrl: web ? x.webUrl : "", apkUrl: web ? "" : x.apkUrl, paket: x.paket, apkMs: x.apkMs, size: x.size, minAndroid: x.minAndroid,
         version: x.version || "1.0", updated: x.updated || (x.t ? new Date(x.t).toISOString().slice(0, 10) : ""), created: x.created || "",
         features: x.features, whatsNew: x.whatsNew, icon: ok(x.icon), video: ok(x.video), screenshots: arr(x.screenshots).map(ok).filter(Boolean),
-        dev: code, devId: id, devName: x.devName || ""
-      }), { fromDev: true }));
+        dev: code, devId: id, devName: x.devName || "",
+        yayin: x.yayin, yakinda: x.yakinda, bekleyen: x.bekleyen, beta: x.beta
+      })), { fromDev: true }));
     }));
     return out;
   }
@@ -448,5 +512,5 @@
     setInboxSeen(t) { LS.set("um.inboxSeen", t); }
   };
 
-  window.UMData = { rootRelease, rootApks, testRelease, testSite, isTestUrl, pin, isPinned, pickPackage, loadDevApps, dev, pkgsOf, loadOzel, guessPackage, uploadVideo, packagesOf, normalize, normApp, normBeta, linkOf, loadCatalog, loadBeta, draft, publish, changes, GitHub, releases, versionFrom, notesFrom, parseRepo, releaseStats, parseRelease, member, user, LS, arr };
+  window.UMData = { toDraft, betaDurum, applyDue, nextEdge, REL, rootRelease, rootApks, testRelease, testSite, isTestUrl, pin, isPinned, pickPackage, loadDevApps, dev, pkgsOf, loadOzel, guessPackage, uploadVideo, packagesOf, normalize, normApp, normBeta, linkOf, loadCatalog, loadBeta, draft, publish, changes, GitHub, releases, versionFrom, notesFrom, parseRepo, releaseStats, parseRelease, member, user, LS, arr };
 })();
