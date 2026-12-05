@@ -8,12 +8,11 @@
 
    Nasıl çalışır:
    · Uygulama Merkezi'nde test açıkken <kök>/testAcik/<kimlik> = true (yayınlarken yazılır). Kapanınca silinir → "Test sona erdi".
-   · Mağazada "test sürümü"ne dokunulunca mağaza tek seferlik bir giriş jetonu üretir (<kök>/testGiris/<jeton>; kurallar gereği
-     yalnızca o testi açılmış davetli üretebilir) ve test sayfasını #umgiris=<jeton> ile açar. Kapı jetonu doğrular, bu tarayıcıya
-     izin yazar ve adres çubuğundan siler. Kopyalanan bağlantıda jeton yoktur; başka tarayıcıda açılınca "Erişim kapalı".
-   · (2026-12-05, kullanıcı: "7 günlük sınırı kaldır; test açılınca veya kapanınca anlık olacak") Açık/kapalı bilgisi canlı dinlenir
-     (Firebase REST akışı, EventSource): test kapatılınca sayfadaki kişi o an "Test sona erdi" görür; yeniden açılınca daha önce
-     mağazadan girmiş kişinin sayfası kendiliğinden açılır. İzin süresiz; yalnızca test açıkken geçerli.
+   · Mağazada "test sürümü"ne dokunulunca mağaza tek girişlik bir anahtar üretir (<kök>/testGiris/<anahtar>; kurallar gereği yalnızca
+     o testi açılmış davetli üretebilir) ve test sayfasını #umgiris=<anahtar> ile açar. Kapı anahtarı bu sekmeye bağlar (ikinci kez
+     bağlanamaz) ve adres çubuğundan siler. Aynı sekmede yenileme açık kalır; bağlantı yeni sekmede / başka tarayıcıda açılınca ya da
+     anahtar yeniden kullanılınca "Erişim kapalı" (Uygulama Merkezi'nden yeniden girilir). Kalıcı izin yoktur.
+   · Açık/kapalı bilgisi canlı dinlenir (Firebase REST akışı, EventSource): test kapatılınca sayfadaki kişi o an "Test sona erdi" görür.
    · data-uygulama TEK kimlik alır; her test sayfası yalnızca kendi uygulamasının testine bağlıdır.
    · Firebase SDK gerekmez (herkese açık REST okuması); her alan adında (diğer geliştiricilerin siteleri dahil) çalışır.
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
@@ -25,7 +24,7 @@
   var APPS = String(ds.uygulama || '').split(/[\s,]+/).filter(Boolean).slice(0, 1), APP = APPS[0] || '', KOK = ds.kok || (/\/uygulama-merkezi\/test\//.test(s.src || '') ? 'umtest' : 'um');
   var DB = 'https://superlig-208e3-default-rtdb.europe-west1.firebasedatabase.app/';
   var UM = KOK === 'umtest' ? 'https://azataslan065-png.github.io/uygulama-merkezi/test/' : 'https://azataslan065-png.github.io/uygulama-merkezi/';
-  var IZIN = 'umTestIzin:' + KOK + ':' + APPS.join('+'), JETON_OMRU = 30 * 60e3, kapaliGosterildi = false;
+  var JETON_OMRU = 10 * 60e3, kapaliGosterildi = false;
   var de = document.documentElement, bitti = false;
 
   // karar verilene kadar sayfa görünmez (içerik bir an bile görünmesin)
@@ -77,26 +76,42 @@
     var h = location.hash.replace(/[#&]?umgiris=[A-Za-z0-9]+/, '');
     try { history.replaceState(null, '', location.pathname + location.search + (h && h !== '#' ? h : '')); } catch (e) { }
   }
-  function izinVar() { return !!ls(IZIN); }
-  // sayfanın uygulamalarından biri açıksa test açık sayılır
-  function acikMi() {
-    return Promise.all(APPS.map(function (a) { return oku(KOK + '/testAcik/' + encodeURIComponent(a)); })).then(function (r) { return r.some(function (x) { return x === true; }); });
-  }
+  /* (2026-12-05, kullanıcı: "Kullanıcı test sürümüne giriş yaptığında o linke tek girişlik bir anahtar bağlanacak. Aynı linkle tekrar
+     giriş yaptığında uygulama merkezi üzerinden giriş yapması istensin. Test sona erdiğinde ... 'test sona erdi' uyarısı verir.")
+     TEK GİRİŞLİK ANAHTAR: mağazanın ürettiği anahtar ilk açılışta bu SEKMEYE bağlanır (<kök>/testGiris/<anahtar>/oturum = sekme kimliği;
+     kurallar ikinci bağlamayı reddeder). Sekme kimliği yalnızca bu sekmenin oturum belleğinde (sessionStorage) durur:
+       · aynı sekmede yenileme / test sitesi içinde gezinme → aynı oturum, açık kalır;
+       · bağlantı kopyalanıp yeni sekmede, başka tarayıcıda ya da sekme kapatılıp yeniden açılınca → oturum yok → "Erişim kapalı";
+       · anahtar ikinci kez kullanılmak istenirse → zaten bağlı → "Erişim kapalı" (Uygulama Merkezi'nden yeniden girilir);
+       · test kapanınca → o an "Test sona erdi", oturum silinir; test yeniden açılsa da bu sekme açılmaz, mağazadan yeniden girilir.
+     Kalıcı (localStorage) izin yok. */
+  var OT = 'umTestOturum:' + KOK + ':' + APP;
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  try { localStorage.removeItem('umTestIzin:' + KOK + ':' + APP); } catch (e) { }   // eski sürümün kalıcı izni
+  function yeniKimlik() { var h = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(24)), o = ''; r.forEach(function (x) { o += h[x % h.length]; }); return o; }
+  function acikMi() { return oku(KOK + '/testAcik/' + encodeURIComponent(APP)).then(function (x) { return x === true; }); }
 
   function denetle(ilk) {
     return acikMi().then(function (acik) {
-      if (!acik) { if (!bitti || !kapaliGosterildi) KAPALI(); return; }
-      if (kapaliGosterildi) { if (izinVar()) location.reload(); return; }   // test yeniden açıldı
-      if (bitti) return;
-      if (izinVar()) { ac(); return; }
-      if (!ilk || !jeton) { IZINSIZ(); return; }
-      return oku(KOK + '/testGiris/' + jeton).then(function (g) {
-        if (g && APPS.indexOf(g.app) !== -1 && typeof g.t === 'number' && Math.abs(Date.now() - g.t) < JETON_OMRU) { ls(IZIN, '1'); ac(); }
-        else IZINSIZ();
+      if (!acik) { ss(OT, null); if (!kapaliGosterildi) KAPALI(); return; }
+      if (bitti) return;                                   // kilitliyse (erişim kapalı / test sona erdi) yalnızca mağazadan yeniden girilir
+      var o = null; try { o = JSON.parse(ss(OT) || 'null'); } catch (e) { }
+      if (ilk && jeton) {                                  // mağazadan yeni giriş: anahtarı bu sekmeye bağla
+        return oku(KOK + '/testGiris/' + jeton).then(function (g) {
+          if (!g || g.app !== APP || typeof g.t !== 'number' || Math.abs(Date.now() - g.t) > JETON_OMRU || g.oturum) { IZINSIZ(); return; }
+          var id = yeniKimlik();
+          return fetch(DB + KOK + '/testGiris/' + jeton + '/oturum.json', { method: 'PUT', body: JSON.stringify(id) }).then(function (r) {
+            if (!r.ok) { IZINSIZ(); return; }
+            ss(OT, JSON.stringify({ a: jeton, k: id })); ac();
+          });
+        });
+      }
+      if (!o || !o.a || !o.k) { IZINSIZ(); return; }
+      return oku(KOK + '/testGiris/' + o.a).then(function (g) {   // bu sekmenin oturumu hâlâ geçerli mi
+        if (g && g.app === APP && g.oturum === o.k) ac(); else { ss(OT, null); IZINSIZ(); }
       });
     }, function () {
-      // ağ yok: daha önce izin verilmiş tarayıcıda açılır, ama test kapanmış olabilir; ağ gelince yeniden bakılır
-      if (ilk) { if (izinVar()) ac(); else kilitle('Bağlantı kurulamadı', 'Test erişimi doğrulanamadı. İnternet bağlantını kontrol edip tekrar dene.', '📡'); }
+      if (ilk) kilitle('Bağlantı kurulamadı', 'Test erişimi doğrulanamadı. İnternet bağlantını kontrol edip tekrar dene.', '📡');
     });
   }
   denetle(true).then(dinle, dinle);
