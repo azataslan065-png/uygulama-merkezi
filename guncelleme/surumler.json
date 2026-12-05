@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T03:54:15.883Z",
+  "updatedAt": "2026-12-05T03:55:38.379Z",
   "apps": {
     "puan-tablosu": {
       "name": "Puan Tablosu",
@@ -30,7 +30,7 @@
     },
     "izleme-listem": {
       "name": "İzleme Listem",
-      "version": "5",
+      "version": "15",
       "updated": "2026-12-04",
       "paket": "com.azat.izlemelistem",
       "apkMs": 1796423788000,
