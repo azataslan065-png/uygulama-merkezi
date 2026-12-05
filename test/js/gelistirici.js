@@ -21,8 +21,8 @@
     if (a.hata) return ["Hata: " + a.hata, "adm"];
     if (preparing(a)) return ["Sürüm hazırlanıyor", "beta"];
     if (pending(a)) return ["Dosyalar GitHub'a aktarılıyor", "beta"];
-    if (a.yayin > Date.now()) return ["Zamanlandı · " + UI.fmtZaman(a.yayin) + "'de yayında", "beta"];
-    if (a.bekleyen && a.bekleyen.t > Date.now()) return ["Yayında · v" + (a.bekleyen.version || "?") + " " + UI.fmtZaman(a.bekleyen.t) + "'de çıkıyor", "upd"];
+    if (a.yayin > Date.now()) return ["Zamanlandı · " + UI.fmtZamanDe(a.yayin) + " yayında", "beta"];
+    if (a.bekleyen && a.bekleyen.t > Date.now()) return ["Yayında · v" + (a.bekleyen.version || "?") + " " + UI.fmtZamanDe(a.bekleyen.t) + " çıkıyor", "upd"];
     return ["Yayında", "upd"];
   }
 

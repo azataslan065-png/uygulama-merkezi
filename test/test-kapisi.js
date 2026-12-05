@@ -110,10 +110,12 @@
     if (t) zamanlayici = setTimeout(function () { denetle(false); }, Math.min(t - n + 300, 2147483000));
   }
   function tarih(ms) { var d = new Date(ms); return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
+  function ek(ms) { var d = new Date(ms), n = d.getMinutes() || d.getHours(), b = { 0: 'da', 1: 'de', 2: 'de', 3: 'te', 4: 'te', 5: 'te', 6: 'da', 7: 'de', 8: 'de', 9: 'da' }, o = { 1: 'da', 2: 'de', 3: 'da', 4: 'ta', 5: 'de' };
+    return !n ? 'da' : n % 10 ? b[n % 10] : o[n / 10] || 'da'; }
   function sayac(ms) { var s = Math.max(0, Math.round((ms - Date.now()) / 1000)), g = Math.floor(s / 86400), sa = Math.floor(s % 86400 / 3600), dk = Math.floor(s % 3600 / 60); s %= 60;
     return g ? g + ' gün ' + sa + ' saat' : sa ? sa + ' saat ' + dk + ' dakika' : dk ? dk + ' dakika ' + s + ' saniye' : s + ' saniye'; }
   var YAKINDA = function () {
-    kilitle('Test henüz başlamadı', 'Bu test ' + tarih(aralik.bas) + '\'de başlıyor.<br><b id="umkSayac" style="color:#f1eefa">' + sayac(aralik.bas) + '</b><br>Başlayınca Uygulama Merkezi\'ndeki “test sürümü” bağlantısından gir.', '⏳');
+    kilitle('Test henüz başlamadı', 'Bu test ' + tarih(aralik.bas) + '\'' + ek(aralik.bas) + ' başlıyor.<br><b id="umkSayac" style="color:#f1eefa">' + sayac(aralik.bas) + '</b><br>Başlayınca Uygulama Merkezi\'ndeki “test sürümü” bağlantısından gir.', '⏳');
     var z = setInterval(function () { var e = document.getElementById('umkSayac'); if (!e) return clearInterval(z);
       if (Date.now() >= aralik.bas) { clearInterval(z); e.textContent = 'Test başladı. Girmek için Uygulama Merkezi\'ndeki “test sürümü” bağlantısına dokun.'; var h = document.querySelector('h1'); if (h) h.textContent = 'Test başladı'; return; }
       e.textContent = sayac(aralik.bas); }, 1000);

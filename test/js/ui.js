@@ -176,6 +176,10 @@
 
   /* ---------- zamanlama (2026-12-05): tarih-saat ve geri sayım ---------- */
   const fmtZaman = (ms) => { if (!ms) return ""; const d = new Date(ms); return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); };
+  // Saate gelen bulunma eki ("20:24'te", "19:30'da", "18:00'de"): dakikanın (00 ise saatin) okunuşuna göre
+  function zamanEki(ms) { const d = new Date(ms), n = d.getMinutes() || d.getHours(), b = { 0: "da", 1: "de", 2: "de", 3: "te", 4: "te", 5: "te", 6: "da", 7: "de", 8: "de", 9: "da" }, o = { 1: "da", 2: "de", 3: "da", 4: "ta", 5: "de" };
+    return !n ? "da" : n % 10 ? b[n % 10] : o[n / 10] || "da"; }
+  const fmtZamanDe = (ms) => fmtZaman(ms) + "'" + zamanEki(ms);
   function geriSayim(ms) {
     let s = Math.max(0, Math.round((ms - Date.now()) / 1000)); const g = Math.floor(s / 86400), sa = Math.floor(s % 86400 / 3600), dk = Math.floor(s % 3600 / 60); s %= 60;
     if (g) return g + " g " + sa + " sa"; if (sa) return sa + " sa " + dk + " dk"; if (dk) return dk + " dk " + s + " sn"; return s + " sn";
@@ -197,8 +201,8 @@
     b = b || {}; const ozel = !!(b.bas || b.bit);
     return `<label class="field"><span>Test süresi</span><select class="inp" name="t_sure">${SURELER.map(([v, ad]) => `<option value="${v}"${(ozel ? v === "ozel" : v === "0") ? " selected" : ""}>${ad}</option>`).join("")}</select>
       <small>Hazır sürelerde test kaydettiğin an başlar (kaydedilen test bir sonraki açılışta “Özel” aralığıyla görünür). “Özel”de başlangıç ve bitişi sen seçersin; test bu aralıkta kendiliğinden açılır ve kapanır.</small></label>
-      <div class="cols${ozel ? "" : " hidden"}" data-t-ozel><label class="field"><span>Başlangıç</span><input class="inp" type="datetime-local" name="t_bas" value="${yerelGiris(b.bas)}"><small>Boş: hemen</small></label>
-        <label class="field"><span>Bitiş</span><input class="inp" type="datetime-local" name="t_bit" value="${yerelGiris(b.bit)}"><small>Boş: süresiz</small></label></div>`;
+      <div class="${ozel ? "" : "hidden"}" data-t-ozel><label class="field"><span>Başlangıç</span><input class="inp" style="min-width:0;width:100%" type="datetime-local" name="t_bas" value="${yerelGiris(b.bas)}"><small>Boş: hemen</small></label>
+        <label class="field"><span>Bitiş</span><input class="inp" style="min-width:0;width:100%" type="datetime-local" name="t_bit" value="${yerelGiris(b.bit)}"><small>Boş: süresiz</small></label></div>`;
   }
   function testSureBagla(f) { const F = f.elements, k = f.querySelector("[data-t-ozel]"); if (!F.t_sure || !k) return; const y = () => k.classList.toggle("hidden", F.t_sure.value !== "ozel"); F.t_sure.addEventListener("change", y); y(); }
   // Formdan { bas, bit } (ms; 0 = sınırsız). Hata varsa { hata }.
@@ -215,7 +219,7 @@
   function yayinZamanHtml(z, yeniMi) {
     z = z || {}; const ileri = z.t && z.t > Date.now();
     return `<label class="field"><span>Ne zaman yayınlansın?</span><select class="inp" name="y_ne"><option value="hemen"${ileri ? "" : " selected"}>Hemen</option><option value="ozel"${ileri ? " selected" : ""}>Özel tarih ve saat</option></select></label>
-      <div data-y-ozel class="${ileri ? "" : "hidden"}"><label class="field"><span>Yayın zamanı</span><input class="inp" type="datetime-local" name="y_t" value="${yerelGiris(ileri ? z.t : 0)}">
+      <div data-y-ozel class="${ileri ? "" : "hidden"}"><label class="field"><span>Yayın zamanı</span><input class="inp" style="min-width:0;width:100%" type="datetime-local" name="y_t" value="${yerelGiris(ileri ? z.t : 0)}">
         <small>${yeniMi ? "Bu zamana kadar uygulama mağazada görünmez." : "Bu zamana kadar kullanıcılar şu anki sürümü görür; yeni sürüm, notları ve zorunlu güncelleme bu zamanda devreye girer."}</small></label>
         ${yeniMi ? `<label class="switch"><span>“Yakında” olarak göster (kart görünür, indirme zamanı gelince açılır)</span><input type="checkbox" name="y_yakinda"${z.yakinda ? " checked" : ""}><i></i></label>` : ""}</div>`;
   }
@@ -228,5 +232,5 @@
     return { z: { t, yakinda: !!(F.y_yakinda && F.y_yakinda.checked) } };
   }
 
-  window.UI = { testSureHtml, testSureBagla, testSureOku, yayinZamanHtml, yayinZamanBagla, yayinZamanOku, fmtZaman, geriSayim, yerelGiris, yerelOku, sinirKur, $, $$, html, raw, esc, I, toast, modal, dialog, alertErr, confirmDlg, loading, copy, qrSvg, shareSheet, fmtNum, fmtDate, fmtSize, ago, slug, sha256, appIcon, starsHtml, readImage };
+  window.UI = { fmtZamanDe, testSureHtml, testSureBagla, testSureOku, yayinZamanHtml, yayinZamanBagla, yayinZamanOku, fmtZaman, geriSayim, yerelGiris, yerelOku, sinirKur, $, $$, html, raw, esc, I, toast, modal, dialog, alertErr, confirmDlg, loading, copy, qrSvg, shareSheet, fmtNum, fmtDate, fmtSize, ago, slug, sha256, appIcon, starsHtml, readImage };
 })();

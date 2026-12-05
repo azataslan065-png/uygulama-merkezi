@@ -75,7 +75,7 @@
   // (2026-12-05) Zamanlı test: başlamamışsa "yakında" (geri sayım), bitmişse hiç görünmez
   const betaOf = (a) => { const b = state.beta[a.id]; return b && b.webUrl && D.betaDurum(b) !== "bitti" ? b : null; };
   const betaNote = (a, cls = "") => { const b = betaOf(a); if (!b) return "";
-    if (D.betaDurum(b) === "yakinda") return `<div class="beta-note ${cls}" style="opacity:.85">${I.flask}<span>Test ${UI.esc(UI.fmtZaman(b.bas))}'de başlıyor · <b data-geri="${b.bas}">${UI.geriSayim(b.bas)}</b></span></div>`;
+    if (D.betaDurum(b) === "yakinda") return `<div class="beta-note ${cls}" style="opacity:.85">${I.flask}<span>Test ${UI.esc(UI.fmtZamanDe(b.bas))} başlıyor · <b data-geri="${b.bas}">${UI.geriSayim(b.bas)}</b></span></div>`;
     const son = b.bit && b.bit - Date.now() < 864e5 ? ` · <b style="color:#ffb020">Son gün · <span data-geri="${b.bit}">${UI.geriSayim(b.bit)}</span></b>` : "";
     return `<button class="beta-note ${cls}" data-beta="${UI.esc(a.id)}">${I.flask}<span>${UI.esc((state.db.store && state.db.store.betaNot) || "Bu uygulama için test sürümü mevcut")}${son}</span></button>`; };
   /* Düğmeler: kurulu değil → Yükle; kurulu → Kaldır + Aç; güncelleme var → Kaldır + Güncelle */
@@ -122,7 +122,7 @@
   function openLink(url) { const l = document.createElement("a"); l.href = url; l.rel = "noopener"; l.target = "_blank"; document.body.append(l); l.click(); l.remove(); }
   async function download(a, opt = {}) {
     if (!a) return;
-    if (yakindaMi(a) && !isOwner()) return toast(`${a.name} ${UI.fmtZaman(a.yayin)}'de çıkıyor`, "warn", 3000);
+    if (yakindaMi(a) && !isOwner()) return toast(`${a.name} ${UI.fmtZamanDe(a.yayin)} çıkıyor`, "warn", 3000);
     const url = opt.url || (isWeb(a) ? a.webUrl : a.apkUrl), version = opt.version || a.version;
     if (!url) return alertErr(isWeb(a) ? "Adres yok" : "İndirme bağlantısı yok", `${a.name} için henüz bir ${isWeb(a) ? "web adresi" : "APK bağlantısı"} eklenmemiş.`);
     if (!isWeb(a) && Y) {   // mağaza uygulaması: tarayıcıya uğramadan indir ve kur
@@ -361,7 +361,7 @@
         ${web ? "" : html`<div><b data-dl="${a.id}">${fmtNum(downloadsOf(a))}</b><span>indirme</span></div>`}
         <div><b>${web ? "Tarayıcı" : a.minAndroid ? a.minAndroid + "+" : "—"}</b><span>${web ? "açılır" : "Android"}</span></div>
       </div>
-      ${yakindaMi(a) ? html`<div class="beta-note big" style="opacity:.9">${raw(I.cloud)}<span>${a.name} ${UI.fmtZaman(a.yayin)}'de çıkıyor · <b data-geri="${a.yayin}">${UI.geriSayim(a.yayin)}</b></span></div>` : ""}
+      ${yakindaMi(a) ? html`<div class="beta-note big" style="opacity:.9">${raw(I.cloud)}<span>${a.name} ${UI.fmtZamanDe(a.yayin)} çıkıyor · <b data-geri="${a.yayin}">${UI.geriSayim(a.yayin)}</b></span></div>` : ""}
       <div class="d-cta" data-cta="detail" data-id="${a.id}">${raw(ctaHtml(a, "detail"))}</div>
       ${b ? raw(betaNote(a, "big")) : ""}
       ${media.length ? html`<div class="gallery">${raw(media.map((m, i) => m.type === "video" ? playerHtml(m) : `<div class="shot"><img src="${UI.esc(m.src)}" alt="Ekran görüntüsü ${i}" loading="lazy" decoding="async"></div>`).join(""))}</div>` : ""}

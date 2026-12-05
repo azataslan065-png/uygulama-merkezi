@@ -343,9 +343,9 @@
     const p = yayindaki(a.id), b = p && p.beta;
     if (!b || !b.webUrl) { el.innerHTML = ""; return; }
     const d = D.betaDurum(b), uz = (g) => `<button type="button" class="btn ghost sm" data-uzat="${g}">+${g} gün</button>`;
-    const yazi = d === "yakinda" ? `⏳ Yayındaki test ${UI.fmtZaman(b.bas)}'de başlıyor · <span data-geri="${b.bas}">${UI.geriSayim(b.bas)}</span>`
-      : d === "acik" ? (b.bit ? `🟢 Test açık · ${UI.fmtZaman(b.bit)}'de bitiyor · kalan <span data-geri="${b.bit}">${UI.geriSayim(b.bit)}</span>` : "🟢 Test açık · süresiz")
-      : `⚪ Test ${UI.fmtZaman(b.bit)}'de bitti`;
+    const yazi = d === "yakinda" ? `⏳ Yayındaki test ${UI.fmtZamanDe(b.bas)} başlıyor · <span data-geri="${b.bas}">${UI.geriSayim(b.bas)}</span>`
+      : d === "acik" ? (b.bit ? `🟢 Test açık · ${UI.fmtZamanDe(b.bit)} bitiyor · kalan <span data-geri="${b.bit}">${UI.geriSayim(b.bit)}</span>` : "🟢 Test açık · süresiz")
+      : `⚪ Test ${UI.fmtZamanDe(b.bit)} bitti`;
     el.innerHTML = `<div class="cl-item" style="margin:0 0 12px;display:block"><small>${yazi}</small><div class="rowbtns" style="margin-top:8px;flex-wrap:wrap">`
       + (d === "yakinda" ? '<button type="button" class="btn ok sm" data-tn="basla">Şimdi başlat</button>' : "")
       + (d !== "bitti" ? '<button type="button" class="btn danger sm" data-tn="bitir">Erken bitir</button>' + uz(1) + uz(3) + uz(7) : '<button type="button" class="btn ok sm" data-tn="yeniden">7 gün yeniden aç</button>')
@@ -913,7 +913,7 @@
       const yz = UI.yayinZamanOku(f);
       if (yz.hata) { F.y_t.classList.add("err"); return alertErr("Yayın zamanı", yz.hata); }
       // çakışma uyarısı: test sürerken (ya da başlamadan) sürüm yayınlanacaksa
-      if (yz.z && F.hasBeta.checked && sure.bit && sure.bit > yz.z.t && !(await confirmDlg("Test sürerken yayın", `Test ${UI.fmtZaman(sure.bit)}'de bitiyor ama sürüm ${UI.fmtZaman(yz.z.t)}'de yayınlanacak. Böyle kalsın mı?`, "Kalsın"))) return;
+      if (yz.z && F.hasBeta.checked && sure.bit && sure.bit > yz.z.t && !(await confirmDlg("Test sürerken yayın", `Test ${UI.fmtZamanDe(sure.bit)} bitiyor ama sürüm ${UI.fmtZamanDe(yz.z.t)} yayınlanacak. Böyle kalsın mı?`, "Kalsın"))) return;
       if (errs.length) { const first = $(".inp.err", f); first && first.scrollIntoView({ behavior: "smooth", block: "center" }); return alertErr("Eksik alanlar var", errs.join(", ") + " doldurulmalı."); }
       const split = (v) => v.split("\n").map((s) => s.trim()).filter(Boolean);
       Object.assign(a, {
