@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T03:10:56.827Z",
+  "updatedAt": "2026-12-05T03:11:22.867Z",
   "apps": {
     "saha": {
       "name": "Saha",
@@ -27,15 +27,6 @@
       "apkMs": 1796423788000,
       "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-izleme-listem-1796423787041.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/izleme-listem"
-    },
-    "puan-tablosu": {
-      "name": "Puan Tablosu",
-      "version": "113",
-      "updated": "2026-12-05",
-      "paket": "com.azat.puantablosukok",
-      "apkMs": 1796420837000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-puan-tablosu-1796420836353.apk",
-      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/puan-tablosu"
     },
     "kumbara-bank": {
       "name": "Kumbara Bank",
