@@ -1,6 +1,15 @@
 {
-  "updatedAt": "2026-12-05T05:46:28.876Z",
+  "updatedAt": "2026-12-05T05:47:12.067Z",
   "apps": {
+    "antrenman-kocu": {
+      "name": "Antrenman Kocu",
+      "version": "2",
+      "updated": "2026-12-05",
+      "paket": "com.azat.antrenmankocu",
+      "apkMs": 1796449626677,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-antrenman-kocu-1796449626677.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/antrenman-kocu"
+    },
     "ev-envanteri": {
       "name": "Ev Envanteri",
       "version": "3",
