@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-05T00:07:40.340Z",
+  "updatedAt": "2026-12-05T00:28:40.889Z",
   "apps": {
     "saha": {
       "name": "Saha",
       "version": "9",
       "updated": "2026-12-05",
       "paket": "com.azat.saha",
-      "apkMs": 1796429250000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-saha-1796429249794.apk",
+      "apkMs": 1796430513812,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-saha-1796430513812.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/saha"
     },
     "izleme-yonetim": {
