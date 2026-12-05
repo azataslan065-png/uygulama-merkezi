@@ -1,6 +1,15 @@
 {
-  "updatedAt": "2026-12-05T09:16:28.370Z",
+  "updatedAt": "2026-12-05T09:21:43.154Z",
   "apps": {
+    "haykir": {
+      "name": "Haykır",
+      "version": "1.0.0",
+      "updated": "2026-12-05",
+      "paket": "com.azat.haykir",
+      "apkMs": 1796462480000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-haykir-1796462479846.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/haykir"
+    },
     "skorbord": {
       "name": "Skorbord",
       "version": "1.0.0",
