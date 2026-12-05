@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T11:31:12.753Z",
+  "updatedAt": "2026-12-05T11:31:51.379Z",
   "apps": {
     "haykir": {
       "name": "Haykır",
@@ -54,15 +54,6 @@
       "apkMs": 1796449584000,
       "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-ev-envanteri-1796449583198.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/ev-envanteri"
-    },
-    "puan-tablosu": {
-      "name": "Puan Tablosu",
-      "version": "1.0.0",
-      "updated": "2026-12-05",
-      "paket": "com.azat.puantablosukok",
-      "apkMs": 1796440363000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-puan-tablosu-1796440363096.apk",
-      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/puan-tablosu"
     }
   }
 }
