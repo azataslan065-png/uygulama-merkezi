@@ -10,17 +10,20 @@
    · Uygulama Merkezi'nde test açıkken <kök>/testAcik/<kimlik> = true (yayınlarken yazılır). Kapanınca silinir → "Test sona erdi".
    · Mağazada "test sürümü"ne dokunulunca mağaza tek seferlik bir giriş jetonu üretir (<kök>/testGiris/<jeton>; kurallar gereği
      yalnızca o testi açılmış davetli üretebilir) ve test sayfasını #umgiris=<jeton> ile açar. Kapı jetonu doğrular, bu tarayıcıya
-     7 günlük izin yazar ve adres çubuğundan siler. Kopyalanan bağlantıda jeton yoktur; başka tarayıcıda açılınca "Erişim kapalı".
-   · Sayfa açıkken de her dakika ve sayfaya her dönüşte bakılır: test kapatılırsa anında kilitlenir.
+     izin yazar ve adres çubuğundan siler. Kopyalanan bağlantıda jeton yoktur; başka tarayıcıda açılınca "Erişim kapalı".
+   · (2026-12-05, kullanıcı: "7 günlük sınırı kaldır; test açılınca veya kapanınca anlık olacak") Açık/kapalı bilgisi canlı dinlenir
+     (Firebase REST akışı, EventSource): test kapatılınca sayfadaki kişi o an "Test sona erdi" görür; yeniden açılınca daha önce
+     mağazadan girmiş kişinin sayfası kendiliğinden açılır. İzin süresiz; yalnızca test açıkken geçerli.
+   · data-uygulama birden çok kimlik alabilir (boşlukla): sayfa birden çok uygulamanın test sayfasıysa (ör. liste + yönetici).
    · Firebase SDK gerekmez (herkese açık REST okuması); her alan adında (diğer geliştiricilerin siteleri dahil) çalışır.
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   var s = document.currentScript || {}, ds = s.dataset || {};
-  var APP = ds.uygulama || '', KOK = ds.kok || (/\/uygulama-merkezi\/test\//.test(s.src || '') ? 'umtest' : 'um');
+  var APPS = String(ds.uygulama || '').split(/[\s,]+/).filter(Boolean), APP = APPS[0] || '', KOK = ds.kok || (/\/uygulama-merkezi\/test\//.test(s.src || '') ? 'umtest' : 'um');
   var DB = 'https://superlig-208e3-default-rtdb.europe-west1.firebasedatabase.app/';
   var UM = KOK === 'umtest' ? 'https://azataslan065-png.github.io/uygulama-merkezi/test/' : 'https://azataslan065-png.github.io/uygulama-merkezi/';
-  var IZIN = 'umTestIzin:' + KOK + ':' + APP, GUN7 = 7 * 864e5, JETON_OMRU = 30 * 60e3;
+  var IZIN = 'umTestIzin:' + KOK + ':' + APPS.join('+'), JETON_OMRU = 30 * 60e3, kapaliGosterildi = false;
   var de = document.documentElement, bitti = false;
 
   // karar verilene kadar sayfa görünmez (içerik bir an bile görünmesin)
@@ -61,7 +64,7 @@
     // sayfanın kendi betikleri arayüzü yeniden çizmeye kalkarsa kilit ekranı geri gelsin
     setTimeout(function () { if (!document.getElementById('umkTekrar')) ciz(); }, 1500);
   }
-  var KAPALI = function () { kilitle('Test sona erdi', 'Bu uygulamanın test sürümü kapatıldı. Yeni bir test açıldığında Uygulama Merkezi\'nden yeniden girebilirsin.', '🧪'); };
+  var KAPALI = function () { kapaliGosterildi = true; kilitle('Test sona erdi', 'Bu uygulamanın test sürümü kapatıldı. Yeni bir test açıldığında Uygulama Merkezi\'nden yeniden girebilirsin.', '🧪'); };
   var IZINSIZ = function () { kilitle('Erişim kapalı', 'Bu test sürümüne yalnızca Uygulama Merkezi\'nden girilebilir. Test erişimin varsa mağazadaki "test sürümü" bağlantısına dokun.', '🔒'); };
 
   if (!APP) { IZINSIZ(); return; }
@@ -72,15 +75,21 @@
     var h = location.hash.replace(/[#&]?umgiris=[A-Za-z0-9]+/, '');
     try { history.replaceState(null, '', location.pathname + location.search + (h && h !== '#' ? h : '')); } catch (e) { }
   }
-  function izinVar() { var t = +ls(IZIN) || 0; return t && Date.now() - t < GUN7; }
+  function izinVar() { return !!ls(IZIN); }
+  // sayfanın uygulamalarından biri açıksa test açık sayılır
+  function acikMi() {
+    return Promise.all(APPS.map(function (a) { return oku(KOK + '/testAcik/' + encodeURIComponent(a)); })).then(function (r) { return r.some(function (x) { return x === true; }); });
+  }
 
   function denetle(ilk) {
-    return oku(KOK + '/testAcik/' + encodeURIComponent(APP)).then(function (acik) {
-      if (acik !== true) { ls(IZIN, null); KAPALI(); return; }
+    return acikMi().then(function (acik) {
+      if (!acik) { if (!bitti || !kapaliGosterildi) KAPALI(); return; }
+      if (kapaliGosterildi) { if (izinVar()) location.reload(); return; }   // test yeniden açıldı
+      if (bitti) return;
       if (izinVar()) { ac(); return; }
       if (!ilk || !jeton) { IZINSIZ(); return; }
       return oku(KOK + '/testGiris/' + jeton).then(function (g) {
-        if (g && g.app === APP && typeof g.t === 'number' && Math.abs(Date.now() - g.t) < JETON_OMRU) { ls(IZIN, String(Date.now())); ac(); }
+        if (g && APPS.indexOf(g.app) !== -1 && typeof g.t === 'number' && Math.abs(Date.now() - g.t) < JETON_OMRU) { ls(IZIN, '1'); ac(); }
         else IZINSIZ();
       });
     }, function () {
@@ -88,7 +97,20 @@
       if (ilk) { if (izinVar()) ac(); else kilitle('Bağlantı kurulamadı', 'Test erişimi doğrulanamadı. İnternet bağlantını kontrol edip tekrar dene.', '📡'); }
     });
   }
-  denetle(true);
-  setInterval(function () { if (!bitti) denetle(false); }, 60e3);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && !bitti) denetle(false); });
+  denetle(true).then(dinle, dinle);
+  // canlı dinleme: her uygulamanın açık/kapalı bilgisi değişince hemen yeniden karar verilir
+  function dinle() {
+    if (!window.EventSource) return;
+    APPS.forEach(function (a) {
+      try {
+        var es = new EventSource(DB + KOK + '/testAcik/' + encodeURIComponent(a) + '.json');
+        var ilkOlay = true;
+        es.addEventListener('put', function () { if (ilkOlay) { ilkOlay = false; return; } denetle(false); });
+        es.addEventListener('patch', function () { denetle(false); });
+      } catch (e) { }
+    });
+  }
+  // yedek: akış kesilirse diye seyrek denetim ve sayfaya dönüşte denetim
+  setInterval(function () { denetle(false); }, 120e3);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) denetle(false); });
 })();
