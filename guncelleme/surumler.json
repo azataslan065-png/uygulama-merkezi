@@ -1,6 +1,15 @@
 {
-  "updatedAt": "2026-12-05T03:11:22.867Z",
+  "updatedAt": "2026-12-05T03:12:47.091Z",
   "apps": {
+    "puan-tablosu": {
+      "name": "Puan Tablosu",
+      "version": "113",
+      "updated": "2026-12-05",
+      "paket": "com.azat.puantablosukok",
+      "apkMs": 1796440363096,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-puan-tablosu-1796440363096.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/puan-tablosu"
+    },
     "saha": {
       "name": "Saha",
       "version": "9",
