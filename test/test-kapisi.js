@@ -114,7 +114,9 @@
     return g ? g + ' gün ' + sa + ' saat' : sa ? sa + ' saat ' + dk + ' dakika' : dk ? dk + ' dakika ' + s + ' saniye' : s + ' saniye'; }
   var YAKINDA = function () {
     kilitle('Test henüz başlamadı', 'Bu test ' + tarih(aralik.bas) + '\'de başlıyor.<br><b id="umkSayac" style="color:#f1eefa">' + sayac(aralik.bas) + '</b><br>Başlayınca Uygulama Merkezi\'ndeki “test sürümü” bağlantısından gir.', '⏳');
-    var z = setInterval(function () { var e = document.getElementById('umkSayac'); if (!e) return clearInterval(z); e.textContent = sayac(aralik.bas); }, 1000);
+    var z = setInterval(function () { var e = document.getElementById('umkSayac'); if (!e) return clearInterval(z);
+      if (Date.now() >= aralik.bas) { clearInterval(z); e.textContent = 'Test başladı. Girmek için Uygulama Merkezi\'ndeki “test sürümü” bağlantısına dokun.'; var h = document.querySelector('h1'); if (h) h.textContent = 'Test başladı'; return; }
+      e.textContent = sayac(aralik.bas); }, 1000);
   };
 
   function denetle(ilk) {
