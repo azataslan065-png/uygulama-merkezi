@@ -1,6 +1,15 @@
 {
-  "updatedAt": "2026-12-05T06:49:01.978Z",
+  "updatedAt": "2026-12-05T09:00:16.271Z",
   "apps": {
+    "kumanda": {
+      "name": "Kumanda",
+      "version": "1.0.0",
+      "updated": "2026-12-05",
+      "paket": "com.azat.kumanda",
+      "apkMs": 1796461190000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumanda-1796461188544.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumanda"
+    },
     "antrenman-kocu": {
       "name": "Antrenman Kocu",
       "version": "2",
