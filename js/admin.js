@@ -67,7 +67,7 @@
     } catch (e) { published = D.normalize({}); toast("Yayındaki katalog okunamadı: " + e.message, "warn", 4000); }
     finally { loading(false); }
     const meta = D.draft.meta();
-    db = meta && meta.dirty ? D.normalize(meta.db) : JSON.parse(JSON.stringify(published));
+    db = meta && meta.dirty ? D.normalize(meta.db) : D.toDraft(published);
     refreshDirty();
     // Paket adı boş olan APK uygulamalarına otomatik paket adı (diğer uygulamaların güncelleme ekranı ve mağazadaki Aç/Kaldır bununla çalışır)
     Promise.all(db.apps.filter((a) => !a.paket && a.kind !== "web").map(async (a) => { const pk = await D.guessPackage(a); if (pk) { a.paket = pk; return a.name; } }))
@@ -108,10 +108,12 @@
     loading(true, "Yayınlanıyor…");
     try {
       const r = await D.publish(db, published, (s) => loading(true, s));
-      db = r.db; published = JSON.parse(JSON.stringify(db)); D.draft.clean(db); refreshDirty();
+      published = JSON.parse(JSON.stringify(r.db)); db = D.toDraft(r.db); D.draft.clean(db); refreshDirty();
       loading(false);
       const extra = (news.length ? `\n\n${news.length} duyuru ${db.store.autoNotify ? "bildirim kutusuna ve telefonlara (5 dk içinde) gönderildi" : "bildirim kutusuna eklendi"}.` : "") + (r.versionsNote ? "\n\n" + r.versionsNote : "");
-      dialog({ title: "Yayınlandı 🎉", message: "Davetliler değişiklikleri hemen görür." + extra, type: "ok" });
+      const pl = planlar().filter((x) => /Yayına|güncellemesi/.test(x.ne));
+      const zm = pl.length ? "\n\nZamanlanmış: " + pl.map((x) => `${x.a.name} → ${UI.fmtZaman(x.t)}`).join(", ") + " (o ana kadar kullanıcılar eski hâlini görür)." : "";
+      dialog({ title: "Yayınlandı 🎉", message: "Davetliler değişiklikleri hemen görür." + zm + extra, type: "ok" });
       render(); loadLive(["queue"]);
     } catch (e) { loading(false); alertErr("Yayınlanamadı", e.message); }
   }
@@ -276,6 +278,7 @@
       <div id="ownBox">${raw(ownHtml().s || "")}</div>
       <div class="kpis" id="kpis"></div>
       ${Object.keys(live.invites).length ? "" : html`<div class="note warn" style="margin-top:14px">Henüz kimseyi davet etmedin. <a href="#/kisiler" style="text-decoration:underline">Kişiler</a> sekmesinden herkese ayrı davet bağlantısı oluştur.</div>`}
+      ${raw(planHtml().s || "")}
       <section class="sec"><div class="sec-h"><h2>Uygulama istatistikleri</h2><span>mağazadan</span></div><div id="appStats"></div></section>
       <section class="sec"><div class="sec-h"><h2>Son güncellemeler</h2><a href="#/uygulamalar" style="color:var(--mut);font-size:13px">Tümü →</a></div>
         ${recent.length ? recent.map(row) : html`<div class="empty glass"><div class="em">📦</div><h3>Henüz uygulama yok</h3><p>İlk uygulamanı eklemek için + düğmesine dokun.</p><a class="btn primary" style="margin-top:16px" href="#/yeni">${raw(I.plus)}Uygulama ekle</a></div>`}
@@ -309,8 +312,70 @@
         <small>${r ? raw(starsHtml(r.avg) + ` ${r.avg.toFixed(1).replace(".", ",")} (${r.n})`) : "puan yok"}${behind ? raw(` · <span style="color:var(--warn)">${behind} kişi eski sürümde</span>`) : ""}</small></div></div>`.s;
     }).join("");
   }
+  /* ---------- zamanlama (2026-12-05) ---------- */
+  const yayindaki = (id) => published.apps.find((x) => x.id === id) || null;
+  // Bekleyen işler: yayın, zamanlanmış güncelleme, test başlangıcı ve bitişi (yayındaki kataloğa göre)
+  function planlar() {
+    const now = Date.now(), L = [];
+    published.apps.forEach((a) => {
+      if (a.yayin > now) L.push({ t: a.yayin, a, ne: "Yayına giriyor" + (a.yakinda ? " · “Yakında” görünüyor" : ""), ik: "🚀" });
+      if (a.bekleyen && a.bekleyen.t > now) L.push({ t: a.bekleyen.t, a, ne: `v${a.bekleyen.version} güncellemesi yayına giriyor`, ik: "⬆️" });
+      if (a.beta && a.beta.webUrl) { if (a.beta.bas > now) L.push({ t: a.beta.bas, a, ne: "Test başlıyor", ik: "🧪" }); if (a.beta.bit > now) L.push({ t: a.beta.bit, a, ne: "Test bitiyor", ik: "🏁" }); }
+    });
+    return L.sort((x, y) => x.t - y.t);
+  }
+  function planHtml() {
+    const L = planlar();
+    if (!L.length) return "";
+    return html`<section class="sec"><div class="sec-h"><h2>Takvim</h2><span>zamanlanmış işler</span></div>
+      ${L.map((x) => html`<a class="row-app glass" href="#/duzenle/${encodeURIComponent(x.a.id)}" style="text-decoration:none">${appIcon(x.a)}<div class="t"><b>${x.ik} ${x.a.name}</b>
+        <small>${x.ne} · ${UI.fmtZaman(x.t)}</small><br><small style="color:var(--acc,#7c5cff)">kalan <span data-geri="${x.t}">${UI.geriSayim(x.t)}</span></small></div></a>`)}</section>`;
+  }
+  function zamanRozet(a) {
+    const now = Date.now(), p = yayindaki(a.id), out = [];
+    if (a.zaman && a.zaman.t > now) out.push(`<span class="badge beta">⏰ ${esc(UI.fmtZaman(a.zaman.t))}</span>`);
+    const b = (p && p.beta) || a.beta, d = D.betaDurum(b, now);
+    if (d === "yakinda") out.push('<span class="badge beta">TEST YAKINDA</span>'); else if (d === "acik") out.push('<span class="badge beta">TEST</span>'); else if (d === "bitti") out.push('<span class="badge hid">TEST BİTTİ</span>');
+    return out.join("");
+  }
+  function testDurumCiz(a) {
+    const el = $("#testDurum"); if (!el) return;
+    const p = yayindaki(a.id), b = p && p.beta;
+    if (!b || !b.webUrl) { el.innerHTML = ""; return; }
+    const d = D.betaDurum(b), uz = (g) => `<button type="button" class="btn ghost sm" data-uzat="${g}">+${g} gün</button>`;
+    const yazi = d === "yakinda" ? `⏳ Yayındaki test ${UI.fmtZamanDe(b.bas)} başlıyor · <span data-geri="${b.bas}">${UI.geriSayim(b.bas)}</span>`
+      : d === "acik" ? (b.bit ? `🟢 Test açık · ${UI.fmtZamanDe(b.bit)} bitiyor · kalan <span data-geri="${b.bit}">${UI.geriSayim(b.bit)}</span>` : "🟢 Test açık · süresiz")
+      : `⚪ Test ${UI.fmtZamanDe(b.bit)} bitti`;
+    el.innerHTML = `<div class="cl-item" style="margin:0 0 12px;display:block"><small>${yazi}</small><div class="rowbtns" style="margin-top:8px;flex-wrap:wrap">`
+      + (d === "yakinda" ? '<button type="button" class="btn ok sm" data-tn="basla">Şimdi başlat</button>' : "")
+      + (d !== "bitti" ? '<button type="button" class="btn danger sm" data-tn="bitir">Erken bitir</button>' + uz(1) + uz(3) + uz(7) : '<button type="button" class="btn ok sm" data-tn="yeniden">7 gün yeniden aç</button>')
+      + "</div></div>";
+    const now = () => Date.now();
+    $$("[data-tn]", el).forEach((x) => (x.onclick = () => testAyarla(a.id, x.dataset.tn === "basla" ? { bas: 0 } : x.dataset.tn === "bitir" ? { bit: now() } : { bas: 0, bit: now() + 7 * 864e5 })));
+    $$("[data-uzat]", el).forEach((x) => (x.onclick = () => testAyarla(a.id, { bit: Math.max(b.bit || now(), now()) + (+x.dataset.uzat) * 864e5 })));
+  }
+  // Yayındaki testin aralığını hemen değiştirir (taslağı yayınlamadan): erken bitir, uzat, şimdi başlat
+  async function testAyarla(id, ch) {
+    const p = yayindaki(id); if (!p || !p.beta) return;
+    const nb = Object.assign({}, p.beta, ch), d = D.betaDurum(nb);
+    if (ch.bit && ch.bit <= Date.now() + 1000 && !(await confirmDlg("Test bitirilsin mi?", "Testteki herkes o an “Test sona erdi” görür.", "Bitir", true))) return;
+    loading(true, "Test güncelleniyor…");
+    try {
+      const deger = { bas: nb.bas || 0, bit: nb.bit || 0 };
+      if (p.adminOnly) { const oz = (await FB.get("ozel")) || []; const i = D.arr(oz).findIndex((x) => x && x.id === id); if (i >= 0) await FB.update(`ozel/${i}/beta`, deger); }
+      else await FB.update(`beta/${id}`, deger);
+      await FB.set(`testAcik/${id}`, d === "bitti" ? null : deger.bas || deger.bit ? deger : true);
+      p.beta = Object.assign(p.beta, deger);
+      const da = db.apps.find((x) => x.id === id); if (da && da.beta) Object.assign(da.beta, deger);
+      isDirty() ? D.draft.set(db) : D.draft.clean(db);
+      loading(false); toast(d === "bitti" ? "Test bitirildi" : "Test güncellendi", "ok");
+      const f = $("#f");
+      if (f && f.elements.t_sure) { f.elements.t_sure.value = deger.bas || deger.bit ? "ozel" : "0"; f.elements.t_bas.value = UI.yerelGiris(deger.bas); f.elements.t_bit.value = UI.yerelGiris(deger.bit); f.elements.t_sure.dispatchEvent(new Event("change")); }
+      testDurumCiz(da || p);
+    } catch (e) { loading(false); alertErr("Test güncellenemedi", e.message); }
+  }
   const row = (a) => html`<div class="row-app glass ${a.hidden ? "hid" : ""}" data-id="${a.id}">
-    ${appIcon(a)}<div class="t"><b>${a.name}${a.hidden ? raw('<span class="badge hid">GİZLİ</span>') : ""}${a.featured ? raw('<span class="badge new">ÖNE ÇIKAN</span>') : ""}${a.kind === "web" ? raw('<span class="badge web">WEB</span>') : ""}${a.beta ? raw('<span class="badge beta">TEST</span>') : ""}${a.adminOnly ? raw('<span class="badge adm">YÖNETİCİ</span>') : ""}${a.dev ? raw('<span class="badge web">GELİŞTİRİCİ</span>') : ""}</b>
+    ${appIcon(a)}<div class="t"><b>${a.name}${a.hidden ? raw('<span class="badge hid">GİZLİ</span>') : ""}${a.featured ? raw('<span class="badge new">ÖNE ÇIKAN</span>') : ""}${a.kind === "web" ? raw('<span class="badge web">WEB</span>') : ""}${raw(zamanRozet(a))}${a.adminOnly ? raw('<span class="badge adm">YÖNETİCİ</span>') : ""}${a.dev ? raw('<span class="badge web">GELİŞTİRİCİ</span>') : ""}</b>
     <small>v${a.version} · ${a.category || "—"} · ${fmtDate(a.updated)} · ${fmtNum(dlCount(a.id))} indirme</small><div class="yeni" data-yeni="${a.id}"></div></div>
     <div class="acts"><button class="icon-btn" data-vis title="${a.hidden ? "Göster" : "Gizle"}">${raw(a.hidden ? I.eyeOff : I.eye)}</button>
     <a class="icon-btn" href="#/duzenle/${encodeURIComponent(a.id)}" title="Düzenle">${raw(I.edit)}</a>
@@ -652,6 +717,8 @@
           <div class="cols"><label class="field"><span>Test sürümü</span><input class="inp" name="b_version" value="${b.version}" placeholder="1.3.0-test"></label>
             <label class="field"><span>Tarih</span><input class="inp" type="date" name="b_updated" value="${(b.updated || new Date().toISOString().slice(0, 10)).slice(0, 10)}"></label></div>
           <label class="field"><span>Test sitesi adresi</span><input class="inp" name="b_url" value="${b.webUrl}" inputmode="url" placeholder="https://azataslan065-png.github.io/…/test/"></label>
+          ${raw(UI.testSureHtml(a.beta))}
+          <div id="testDurum"></div>
           <label class="field"><span>Testçilere notlar</span><textarea class="inp sm" name="b_notes" placeholder="Her satıra bir not: neyi denesinler?">${lines(b.notes)}</textarea></label>
           <p class="help">Test sitesinin &lt;head&gt; kısmına bu satır eklenmeli (diğer betiklerden önce). Ekli değilse bağlantıyı bilen herkes test kapandıktan sonra da girebilir; ekliyse test kapanınca “Test sona erdi”, mağaza dışından gelene “Erişim kapalı” çıkar.</p>
           <div class="linkbox"><code id="kapiKod"></code><button type="button" class="btn sm ghost" id="cpKapi">${raw(I.copy)}Kopyala</button></div>
@@ -676,6 +743,10 @@
         <label class="field"><span>İzinler</span><textarea class="inp" name="r_perm" rows="2" placeholder="Her satıra bir izin (Kamera, Mikrofon…)">${lines(a.requirements.permissions)}</textarea></label>
       </section>
 
+      <section class="form-sec glass"><h4><em>⏰</em>Yayın zamanı</h4>
+        ${raw(UI.yayinZamanHtml(a.zaman, !published.apps.some((x) => x.id === a.id && !(x.yayin && x.yayin > Date.now()))))}
+      </section>
+
       <div class="form-bar glass">${existing ? raw(`<button type="button" class="btn danger" id="delBtn" style="flex:0 0 46px;padding:0" aria-label="Sil">${I.trash}</button>`) : ""}
         <button type="submit" class="btn ghost" data-mode="save">Kaydet</button>
         <button type="submit" class="btn primary" data-mode="pub">${raw(I.cloud)}Kaydet ve yayınla</button></div>
@@ -697,6 +768,7 @@
     $("#cpKapi").onclick = () => copy(kapiKod(), "Satır kopyalandı");
     F.b_url.addEventListener("change", kapiBak); kapiBak();
     F.hasBeta.onchange = betaSync; betaSync();
+    UI.testSureBagla(f); UI.yayinZamanBagla(f); testDurumCiz(a);
     if (!existing) F.name.addEventListener("input", () => { if (!F.id.dataset.touched) F.id.value = slug(F.name.value); });
     F.id.addEventListener("input", () => { F.id.dataset.touched = 1; F.id.value = slug(F.id.value); });
     F.category.addEventListener("change", async () => {
@@ -836,6 +908,12 @@
       if (web && urlEl.value.trim() && !/^https:\/\/\S+$/i.test(urlEl.value.trim())) { urlEl.classList.add("err"); return alertErr("Bağlantı geçersiz", "Bağlantı https:// ile başlayan tam bir adres olmalı."); }
       if (F.hasBeta.checked && (!F.b_version.value.trim() || !/^https:\/\/\S+$/i.test(F.b_url.value.trim()))) { (F.b_version.value.trim() ? F.b_url : F.b_version).classList.add("err"); return alertErr("Test sürümü eksik", "Test sürümü için sürüm numarası ve https:// ile başlayan site adresi gerekli. İstemiyorsan anahtarı kapat."); }
       if (F.hasBeta.checked && /\.apk(\?|#|$)/i.test(F.b_url.value.trim())) { F.b_url.classList.add("err"); return alertErr("Test sürümü site olmalı", "Test sürümü uygulama olarak kurulmaz; APK yerine test sitesinin adresini yaz."); }
+      const sure = F.hasBeta.checked ? UI.testSureOku(f) : {};
+      if (sure.hata) { F.t_bit.classList.add("err"); return alertErr("Test süresi", sure.hata); }
+      const yz = UI.yayinZamanOku(f);
+      if (yz.hata) { F.y_t.classList.add("err"); return alertErr("Yayın zamanı", yz.hata); }
+      // çakışma uyarısı: test sürerken (ya da başlamadan) sürüm yayınlanacaksa
+      if (yz.z && F.hasBeta.checked && sure.bit && sure.bit > yz.z.t && !(await confirmDlg("Test sürerken yayın", `Test ${UI.fmtZamanDe(sure.bit)} bitiyor ama sürüm ${UI.fmtZamanDe(yz.z.t)} yayınlanacak. Böyle kalsın mı?`, "Kalsın"))) return;
       if (errs.length) { const first = $(".inp.err", f); first && first.scrollIntoView({ behavior: "smooth", block: "center" }); return alertErr("Eksik alanlar var", errs.join(", ") + " doldurulmalı."); }
       const split = (v) => v.split("\n").map((s) => s.trim()).filter(Boolean);
       Object.assign(a, {
@@ -846,7 +924,8 @@
         features: split(F.features.value), whatsNew: split(F.whatsNew.value), knownIssues: split(F.knownIssues.value),
         requirements: { android: F.r_android.value.trim(), ram: F.r_ram.value.trim(), storage: F.r_storage.value.trim(), permissions: split(F.r_perm.value) },
         adminOnly: F.adminOnly.checked,
-        beta: F.hasBeta.checked ? { version: F.b_version.value.trim(), updated: F.b_updated.value, notes: split(F.b_notes.value), webUrl: F.b_url.value.trim() } : null
+        beta: F.hasBeta.checked ? { version: F.b_version.value.trim(), updated: F.b_updated.value, notes: split(F.b_notes.value), webUrl: F.b_url.value.trim(), bas: sure.bas || 0, bit: sure.bit || 0 } : null,
+        zaman: yz.z
       });
       // (2026-11-29) Sürüm geçmişine otomatik kayıt eklenmez; geçmiş yalnızca "Sürüm geçmişine ekle" ile yazılır
       a.changelog.sort((x, y) => (y.date || "").localeCompare(x.date || ""));
@@ -951,7 +1030,7 @@
     $("#imp").onchange = async (e) => { const file = e.target.files[0]; if (!file) return;
       try { const j = D.normalize(JSON.parse(await file.text())); if (!(await confirmDlg("İçe aktarılsın mı?", `${j.apps.length} uygulama yüklenecek; mevcut taslağın yerine geçer.`, "İçe aktar", true))) return; db = j; save("Yedek içe aktarıldı"); render(); }
       catch (err) { alertErr("Dosya okunamadı", "Geçerli bir Uygulama Merkezi yedeği değil. " + err.message); } };
-    $("#discard").onclick = async () => { if (await confirmDlg("Taslak silinsin mi?", "Yayınlanmamış tüm değişiklikler kaybolur.", "Sil", true)) { D.draft.clear(); db = JSON.parse(JSON.stringify(published)); refreshDirty(); toast("Taslak silindi", "ok"); render(); } };
+    $("#discard").onclick = async () => { if (await confirmDlg("Taslak silinsin mi?", "Yayınlanmamış tüm değişiklikler kaybolur.", "Sil", true)) { D.draft.clear(); db = D.toDraft(published); refreshDirty(); toast("Taslak silindi", "ok"); render(); } };
     $("#logoutBtn").onclick = logout;
     $("#chPass").onclick = async () => { const em = FB.user && FB.user.email; if (!em) return alertErr("E-posta bulunamadı", "Çıkış yapıp giriş ekranındaki “Şifremi unuttum”u kullan."); try { await FB.resetPassword(em); dialog({ title: "E-posta gönderildi", message: em + " adresine şifre sıfırlama bağlantısı gönderildi.", type: "ok" }); } catch (e) { alertErr("Gönderilemedi", e.message); } };
   }

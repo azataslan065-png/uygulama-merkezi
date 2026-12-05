@@ -174,5 +174,63 @@
     ? html`<div class="ic ${cls}"><img src="${app.icon}" alt="" loading="lazy" decoding="async"></div>`
     : html`<div class="ic ${cls}"><div class="ph">${(app.name || "?").slice(0, 1)}</div></div>`;
 
-  window.UI = { $, $$, html, raw, esc, I, toast, modal, dialog, alertErr, confirmDlg, loading, copy, qrSvg, shareSheet, fmtNum, fmtDate, fmtSize, ago, slug, sha256, appIcon, starsHtml, readImage };
+  /* ---------- zamanlama (2026-12-05): tarih-saat ve geri sayım ---------- */
+  const fmtZaman = (ms) => { if (!ms) return ""; const d = new Date(ms); return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); };
+  // Saate gelen bulunma eki ("20:24'te", "19:30'da", "18:00'de"): dakikanın (00 ise saatin) okunuşuna göre
+  function zamanEki(ms) { const d = new Date(ms), n = d.getMinutes() || d.getHours(), b = { 0: "da", 1: "de", 2: "de", 3: "te", 4: "te", 5: "te", 6: "da", 7: "de", 8: "de", 9: "da" }, o = { 1: "da", 2: "de", 3: "da", 4: "ta", 5: "de" };
+    return !n ? "da" : n % 10 ? b[n % 10] : o[n / 10] || "da"; }
+  const fmtZamanDe = (ms) => fmtZaman(ms) + "'" + zamanEki(ms);
+  function geriSayim(ms) {
+    let s = Math.max(0, Math.round((ms - Date.now()) / 1000)); const g = Math.floor(s / 86400), sa = Math.floor(s % 86400 / 3600), dk = Math.floor(s % 3600 / 60); s %= 60;
+    if (g) return g + " g " + sa + " sa"; if (sa) return sa + " sa " + dk + " dk"; if (dk) return dk + " dk " + s + " sn"; return s + " sn";
+  }
+  // <input type="datetime-local"> ↔ ms (telefonun yerel saati; Türkiye için İstanbul)
+  const yerelGiris = (ms) => { if (!ms) return ""; const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60e3); return d.toISOString().slice(0, 16); };
+  const yerelOku = (v) => { const t = v ? new Date(v).getTime() : 0; return Number.isFinite(t) && t > 0 ? t : 0; };
+  /* Sayfadaki [data-geri="<ms>"] öğeleri saniyede bir güncellenir; bir sınır geçince "umZamanSiniri" olayı çıkar (ekran yeniden çizilir) */
+  let _sinir = 0;
+  setInterval(() => {
+    document.querySelectorAll("[data-geri]").forEach((el) => { el.textContent = geriSayim(+el.dataset.geri); });
+    if (_sinir && Date.now() >= _sinir) { _sinir = 0; document.dispatchEvent(new CustomEvent("umZamanSiniri")); }
+  }, 1000);
+  const sinirKur = (t) => { _sinir = t || 0; };
+
+  /* ---------- ortak form parçaları: test süresi ve yayın zamanı (yönetici ve geliştirici panelinde aynı) ---------- */
+  const SURELER = [["0", "Hemen başlasın · süresiz"], ["1", "1 gün"], ["3", "3 gün"], ["7", "7 gün"], ["14", "14 gün"], ["ozel", "Özel tarih aralığı"]];
+  function testSureHtml(b) {
+    b = b || {}; const ozel = !!(b.bas || b.bit);
+    return `<label class="field"><span>Test süresi</span><select class="inp" name="t_sure">${SURELER.map(([v, ad]) => `<option value="${v}"${(ozel ? v === "ozel" : v === "0") ? " selected" : ""}>${ad}</option>`).join("")}</select>
+      <small>Hazır sürelerde test kaydettiğin an başlar (kaydedilen test bir sonraki açılışta “Özel” aralığıyla görünür). “Özel”de başlangıç ve bitişi sen seçersin; test bu aralıkta kendiliğinden açılır ve kapanır.</small></label>
+      <div class="${ozel ? "" : "hidden"}" data-t-ozel><label class="field"><span>Başlangıç</span><input class="inp" style="min-width:0;width:100%" type="datetime-local" name="t_bas" value="${yerelGiris(b.bas)}"><small>Boş: hemen</small></label>
+        <label class="field"><span>Bitiş</span><input class="inp" style="min-width:0;width:100%" type="datetime-local" name="t_bit" value="${yerelGiris(b.bit)}"><small>Boş: süresiz</small></label></div>`;
+  }
+  function testSureBagla(f) { const F = f.elements, k = f.querySelector("[data-t-ozel]"); if (!F.t_sure || !k) return; const y = () => k.classList.toggle("hidden", F.t_sure.value !== "ozel"); F.t_sure.addEventListener("change", y); y(); }
+  // Formdan { bas, bit } (ms; 0 = sınırsız). Hata varsa { hata }.
+  function testSureOku(f) {
+    const F = f.elements, v = F.t_sure ? F.t_sure.value : "0", now = Date.now();
+    if (v === "ozel") {
+      const bas = yerelOku(F.t_bas.value), bit = yerelOku(F.t_bit.value);
+      if (bit && bit <= (bas || now)) return { hata: "Bitiş, başlangıçtan (ya da şu andan) sonra olmalı." };
+      return { bas, bit };
+    }
+    const gun = +v;
+    return { bas: 0, bit: gun ? now + gun * 864e5 : 0 };
+  }
+  function yayinZamanHtml(z, yeniMi) {
+    z = z || {}; const ileri = z.t && z.t > Date.now();
+    return `<label class="field"><span>Ne zaman yayınlansın?</span><select class="inp" name="y_ne"><option value="hemen"${ileri ? "" : " selected"}>Hemen</option><option value="ozel"${ileri ? " selected" : ""}>Özel tarih ve saat</option></select></label>
+      <div data-y-ozel class="${ileri ? "" : "hidden"}"><label class="field"><span>Yayın zamanı</span><input class="inp" style="min-width:0;width:100%" type="datetime-local" name="y_t" value="${yerelGiris(ileri ? z.t : 0)}">
+        <small>${yeniMi ? "Bu zamana kadar uygulama mağazada görünmez." : "Bu zamana kadar kullanıcılar şu anki sürümü görür; yeni sürüm, notları ve zorunlu güncelleme bu zamanda devreye girer."}</small></label>
+        ${yeniMi ? `<label class="switch"><span>“Yakında” olarak göster (kart görünür, indirme zamanı gelince açılır)</span><input type="checkbox" name="y_yakinda"${z.yakinda ? " checked" : ""}><i></i></label>` : ""}</div>`;
+  }
+  function yayinZamanBagla(f) { const F = f.elements, k = f.querySelector("[data-y-ozel]"); if (!F.y_ne || !k) return; const y = () => k.classList.toggle("hidden", F.y_ne.value !== "ozel"); F.y_ne.addEventListener("change", y); y(); }
+  function yayinZamanOku(f) {
+    const F = f.elements; if (!F.y_ne || F.y_ne.value !== "ozel") return { z: null };
+    const t = yerelOku(F.y_t.value);
+    if (!t) return { hata: "Yayın zamanını seç." };
+    if (t <= Date.now() + 30e3) return { hata: "Yayın zamanı ileri bir tarih olmalı (hemen yayınlamak için “Hemen”i seç)." };
+    return { z: { t, yakinda: !!(F.y_yakinda && F.y_yakinda.checked) } };
+  }
+
+  window.UI = { fmtZamanDe, testSureHtml, testSureBagla, testSureOku, yayinZamanHtml, yayinZamanBagla, yayinZamanOku, fmtZaman, geriSayim, yerelGiris, yerelOku, sinirKur, $, $$, html, raw, esc, I, toast, modal, dialog, alertErr, confirmDlg, loading, copy, qrSvg, shareSheet, fmtNum, fmtDate, fmtSize, ago, slug, sha256, appIcon, starsHtml, readImage };
 })();

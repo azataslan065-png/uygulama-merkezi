@@ -21,6 +21,8 @@
     if (a.hata) return ["Hata: " + a.hata, "adm"];
     if (preparing(a)) return ["Sürüm hazırlanıyor", "beta"];
     if (pending(a)) return ["Dosyalar GitHub'a aktarılıyor", "beta"];
+    if (a.yayin > Date.now()) return ["Zamanlandı · " + UI.fmtZamanDe(a.yayin) + " yayında", "beta"];
+    if (a.bekleyen && a.bekleyen.t > Date.now()) return ["Yayında · v" + (a.bekleyen.version || "?") + " " + UI.fmtZamanDe(a.bekleyen.t) + " çıkıyor", "upd"];
     return ["Yayında", "upd"];
   }
 
@@ -50,6 +52,12 @@
     const ex = id ? list.find((a) => a.id === id) : null;
     if (id && !ex) { location.hash = "#/"; return; }
     const a = ex ? JSON.parse(JSON.stringify(ex)) : { kind: "apk", screenshots: [] };
+    // (2026-12-05) Zamanlanmış güncelleme bekliyorsa form yeni (bekleyen) sürümü gösterir; yayın zamanı da formdan değiştirilir
+    const simdi = Date.now(), bek = ex && ex.bekleyen && ex.bekleyen.t > simdi ? ex.bekleyen : null;
+    if (bek) D.REL.forEach((k) => { if (bek[k] !== undefined) a[k] = bek[k]; });
+    const zaman = bek ? { t: bek.t } : ex && ex.yayin > simdi ? { t: ex.yayin, yakinda: !!ex.yakinda } : null;
+    const yeniMi = !ex || ex.yayin > simdi;
+    const testId = (nid) => "g-" + me.code + "-" + nid;
     // Seçilen yeni dosyalar (gönderince yüklenir): ikon, video, apk → Blob; ekran görüntüleri → {url} ya da {blob, pv}
     const nw = { icon: null, video: null };
     let gh = null;   // GitHub'dan getirilen APK bilgisi
@@ -81,10 +89,27 @@
           <button type="button" class="btn danger sm${ok(a.video) ? "" : " hidden"}" id="vidDel" style="margin-top:8px">${raw(I.trash)}<span>Videoyu kaldır</span></button></div>
         <div class="field"><span>Ekran görüntüleri (en fazla 8)</span><label class="drop"><input type="file" accept="image/*" multiple data-file="shots"><div class="pv">${raw(I.upload)}</div><div><b>Ekran görüntüsü ekle</b><small>Birden fazla seçebilirsin</small></div></label><div class="thumbs" id="thumbs"></div></div>
       </section>
+      <section class="form-sec"><h4><em>🧪</em>Test sürümü</h4>
+        <label class="switch"><span>Bu uygulamanın test sürümü var</span><input type="checkbox" name="hasBeta" ${a.beta ? "checked" : ""}><i></i></label>
+        <div id="betaFields">
+          <p class="help" style="margin-top:0">Test sürümü bir siteden açılır; mağazadaki herkes seçtiğin aralıkta “test sürümü” bağlantısıyla girebilir. Aralık bitince test kendiliğinden kapanır.</p>
+          <div class="cols"><label class="field"><span>Test sürümü</span><input class="inp" name="b_version" value="${(a.beta && a.beta.version) || ""}" placeholder="1.3.0-test"></label>
+            <label class="field"><span>Test sitesi adresi</span><input class="inp" name="b_url" value="${(a.beta && a.beta.webUrl) || ""}" inputmode="url" placeholder="https://…/test/"></label></div>
+          ${raw(UI.testSureHtml(a.beta))}
+          <label class="field"><span>Testçilere notlar</span><textarea class="inp sm" name="b_notes" placeholder="Her satıra bir not">${((a.beta && a.beta.notes) || []).join("\n")}</textarea></label>
+          <p class="help">Test sitesinin &lt;head&gt; kısmına bu satırı ekle; yoksa bağlantıyı bilen herkes test bitince de girebilir:</p>
+          <div class="linkbox"><code id="kapiKod"></code></div>
+        </div>
+      </section>
+      <section class="form-sec"><h4><em>⏰</em>Yayın zamanı</h4>${raw(UI.yayinZamanHtml(zaman, yeniMi))}</section>
       <div id="prog" class="hidden" style="margin:6px 0 10px"><div class="bar"><i><b id="progB" style="width:0"></b></i></div><small class="muted" id="progT"></small></div>
       <div class="form-bar"><button type="submit" class="btn primary">${raw(I.upload)}<span>${ex ? "Değişiklikleri yayınla" : "Yayınla"}</span></button></div>
       </form></div>`.s;
     const f = $("#f"), F = f.elements;
+    UI.testSureBagla(f); UI.yayinZamanBagla(f);
+    const betaSync = () => $("#betaFields").classList.toggle("hidden", !F.hasBeta.checked); F.hasBeta.onchange = betaSync; betaSync();
+    const kapiYaz = () => { $("#kapiKod").textContent = `<script src="${window.UM_CONFIG.siteUrl}test-kapisi.js" data-uygulama="${testId(ex ? ex.id : slug(F.name.value) || "uygulama")}"></script>`; };
+    F.name.addEventListener("input", kapiYaz); kapiYaz();
     // GitHub'a yeni APK yüklendiyse kullanıcılara kendiliğinden gitmez; geliştirici kontrol edip "Güncelle"ye basar
     if (ex && ex.kaynak && ok(ex.apkUrl)) D.pin.hasNew(ex).then((y) => {
       if (!y) return; const nv = $("#newVer"); if (!nv) return;
@@ -166,6 +191,11 @@
       const nid = ex ? ex.id : slug(F.name.value);
       if (!nid || nid.length < 2) return alertErr("Ad geçersiz", "Uygulama adına en az iki harf ya da rakam yaz.");
       if (!ex && list.some((x) => x.id === nid)) return alertErr("Bu ad kullanılıyor", "Bu adla bir uygulaman zaten var; onu düzenle.");
+      const sure = F.hasBeta.checked ? UI.testSureOku(f) : {};
+      if (sure.hata) return alertErr("Test süresi", sure.hata);
+      if (F.hasBeta.checked && (!F.b_version.value.trim() || !/^https:\/\/\S+$/i.test(F.b_url.value.trim()))) return alertErr("Test sürümü eksik", "Test sürümü için sürüm numarası ve https:// ile başlayan test sitesi adresi gerekli.");
+      const yz = UI.yayinZamanOku(f);
+      if (yz.hata) return alertErr("Yayın zamanı", yz.hata);
       // dosya kimlikleri önceden belirlenir: kayıt "yukleniyor:<kimlik>" yer tutucularıyla yazılır, dosyalar sonra gönderilir
       const jobs = [];
       const job = (alan, blob, name) => { const id = D.dev.newId(); jobs.push({ id, alan, blob, name }); return "yukleniyor:" + id; };
@@ -180,11 +210,22 @@
         created: a.created || new Date().toISOString().slice(0, 10), updated: new Date().toISOString().slice(0, 10), t: Date.now()
       };
       if (ex && ex.engel) v.engel = true;   // yöneticinin kararı geliştirici tarafından değiştirilemez (kurallar da engeller)
+      // test sürümü (zaman aralığıyla)
+      if (F.hasBeta.checked) v.beta = { version: F.b_version.value.trim(), webUrl: F.b_url.value.trim(), notes: F.b_notes.value.split("\n").map((x) => x.trim()).filter(Boolean), bas: sure.bas || 0, bit: sure.bit || 0, updated: new Date().toISOString().slice(0, 10) };
+      // zamanlanmış yayın: güncellemede kullanıcılar zamanı gelene kadar yayındaki sürümü alır, yeni sürüm "bekleyen"de durur
+      if (yz.z) {
+        if (ex && !(ex.yayin > Date.now())) { const b = { t: yz.z.t }; D.REL.forEach((k) => { if (v[k] !== undefined) b[k] = v[k]; if (ex[k] !== undefined) v[k] = ex[k]; else delete v[k]; }); v.bekleyen = b; }
+        else { v.yayin = yz.z.t; if (yz.z.yakinda) v.yakinda = true; }
+      }
+      Object.keys(v).forEach((k) => v[k] === undefined && delete v[k]);
       const total = jobs.reduce((s, j) => s + j.blob.size, 0) || 1; let done = 0;
       const pr = $("#prog"), pb = $("#progB"), pt = $("#progT");
       try {
         loading(true, "Kaydediliyor…");
         await D.dev.save(me.code, nid, v);
+        // test erişim kapısının okuduğu açık/kapalı bilgisi (kurallar geliştiriciye yalnızca kendi uygulamasınınkini yazdırır)
+        const tb = v.beta, td = D.betaDurum(tb);
+        await FB.set("testAcik/" + testId(nid), !tb || td === "bitti" ? null : tb.bas || tb.bit ? { bas: tb.bas, bit: tb.bit } : true).catch(() => {});
         // (2026-11-28) GitHub'daki APK kullanıcılara kendiliğinden gitmez: "Getir"le seçilen sürüm sunucuda kopyalanınca yayına girer
         if (gh) await D.pin.request(me.code, nid, gh.url);
         loading(false);

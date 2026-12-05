@@ -89,11 +89,43 @@
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
   try { localStorage.removeItem('umTestIzin:' + KOK + ':' + APP); } catch (e) { }   // eski sürümün kalıcı izni
   function yeniKimlik() { var h = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(24)), o = ''; r.forEach(function (x) { o += h[x % h.length]; }); return o; }
-  function acikMi() { return oku(KOK + '/testAcik/' + encodeURIComponent(APP)).then(function (x) { return x === true; }); }
+  /* (2026-12-05) Zamanlı test: testAcik değeri true ya da { bas, bit } (ms; 0 = sınırsız). Durum: 'acik' | 'yakinda' | 'kapali'.
+     Giriş anahtarını sunucu kendi saatine göre yalnızca aralıkta üretir; buradaki saat yalnızca ekranı o an değiştirmek içindir. */
+  var aralik = null, zamanlayici = null;
+  function durumAl() {
+    return oku(KOK + '/testAcik/' + encodeURIComponent(APP)).then(function (x) {
+      aralik = (x && typeof x === 'object') ? { bas: +x.bas || 0, bit: +x.bit || 0 } : null;
+      if (x === true) return 'acik';
+      if (!aralik) return 'kapali';
+      var n = Date.now();
+      if (aralik.bit && n >= aralik.bit) return 'kapali';
+      if (aralik.bas && n < aralik.bas) return 'yakinda';
+      return 'acik';
+    });
+  }
+  // bir sonraki sınırda (başlangıç ya da bitiş) yeniden karar ver
+  function sinirKur() {
+    clearTimeout(zamanlayici); if (!aralik) return;
+    var n = Date.now(), t = [aralik.bas, aralik.bit].filter(function (v) { return v > n; }).sort(function (a, b) { return a - b; })[0];
+    if (t) zamanlayici = setTimeout(function () { denetle(false); }, Math.min(t - n + 300, 2147483000));
+  }
+  function tarih(ms) { var d = new Date(ms); return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
+  function ek(ms) { var d = new Date(ms), n = d.getMinutes() || d.getHours(), b = { 0: 'da', 1: 'de', 2: 'de', 3: 'te', 4: 'te', 5: 'te', 6: 'da', 7: 'de', 8: 'de', 9: 'da' }, o = { 1: 'da', 2: 'de', 3: 'da', 4: 'ta', 5: 'de' };
+    return !n ? 'da' : n % 10 ? b[n % 10] : o[n / 10] || 'da'; }
+  function sayac(ms) { var s = Math.max(0, Math.round((ms - Date.now()) / 1000)), g = Math.floor(s / 86400), sa = Math.floor(s % 86400 / 3600), dk = Math.floor(s % 3600 / 60); s %= 60;
+    return g ? g + ' gün ' + sa + ' saat' : sa ? sa + ' saat ' + dk + ' dakika' : dk ? dk + ' dakika ' + s + ' saniye' : s + ' saniye'; }
+  var YAKINDA = function () {
+    kilitle('Test henüz başlamadı', 'Bu test ' + tarih(aralik.bas) + '\'' + ek(aralik.bas) + ' başlıyor.<br><b id="umkSayac" style="color:#f1eefa">' + sayac(aralik.bas) + '</b><br>Başlayınca Uygulama Merkezi\'ndeki “test sürümü” bağlantısından gir.', '⏳');
+    var z = setInterval(function () { var e = document.getElementById('umkSayac'); if (!e) return clearInterval(z);
+      if (Date.now() >= aralik.bas) { clearInterval(z); e.textContent = 'Test başladı. Girmek için Uygulama Merkezi\'ndeki “test sürümü” bağlantısına dokun.'; var h = document.querySelector('h1'); if (h) h.textContent = 'Test başladı'; return; }
+      e.textContent = sayac(aralik.bas); }, 1000);
+  };
 
   function denetle(ilk) {
-    return acikMi().then(function (acik) {
-      if (!acik) { ss(OT, null); if (!kapaliGosterildi) KAPALI(); return; }
+    return durumAl().then(function (d) {
+      sinirKur();
+      if (d === 'kapali') { ss(OT, null); if (!kapaliGosterildi) KAPALI(); return; }
+      if (d === 'yakinda') { ss(OT, null); if (!bitti) YAKINDA(); return; }
       if (bitti) return;                                   // kilitliyse (erişim kapalı / test sona erdi) yalnızca mağazadan yeniden girilir
       var o = null; try { o = JSON.parse(ss(OT) || 'null'); } catch (e) { }
       if (ilk && jeton) {                                  // mağazadan yeni giriş: anahtarı bu sekmeye bağla
