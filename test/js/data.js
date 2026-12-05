@@ -206,6 +206,9 @@
     await FB.set("catalog", catalog);
     await FB.set("ozel", ozel.length ? ozel : null);
     await FB.set("beta", Object.keys(beta).length ? beta : null);
+    // (2026-12-05) Test erişim kapısı (test-kapisi.js): testi açık uygulamalar herkese açık listede; kapanan test sayfası "Test sona erdi" der
+    const acik = {}; out.apps.forEach((a) => { if (a.beta && a.beta.webUrl) acik[a.id] = true; });
+    await FB.set("testAcik", Object.keys(acik).length ? acik : null);
     // duyurular
     const news = changes(prev, normalize(out));
     if (news.length) {
@@ -336,6 +339,14 @@
     async touch(inv) {
       const ua = navigator.userAgent.replace(/\s+/g, " ").slice(0, 190);
       await FB.update("members/" + FB.uid, { code: inv.code, name: String(inv.name || "").slice(0, 60), last: Date.now(), ua }).catch(() => {});
+    },
+    /* Test sayfasına tek seferlik giriş jetonu (kurallar: yalnızca o testi açılmış davetli ya da sahip yazabilir; test kapalıysa yazılamaz) */
+    async testGiris(appId) {
+      const harf = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(32));
+      let tok = ""; r.forEach((x) => { tok += harf[x % harf.length]; });
+      const t = window.firebase && firebase.database && firebase.database.ServerValue ? firebase.database.ServerValue.TIMESTAMP : Date.now();
+      await FB.set("testGiris/" + tok, { app: appId, t });
+      return tok;
     },
     async download(app, version, beta) {
       const t = Date.now();
