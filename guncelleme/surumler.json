@@ -1,4 +1,14 @@
 {
-  "updatedAt": "2026-12-05T19:45:43.119Z",
-  "apps": {}
+  "updatedAt": "2026-12-06T16:08:58.854Z",
+  "apps": {
+    "sehir-kurma": {
+      "name": "Sehir Kurma",
+      "version": "3",
+      "updated": "2026-12-06",
+      "paket": "com.azat.sehirkurma",
+      "apkMs": 1796573331000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-sehir-kurma-1796573330312.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/sehir-kurma"
+    }
+  }
 }
