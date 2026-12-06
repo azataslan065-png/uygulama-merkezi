@@ -1,6 +1,15 @@
 {
-  "updatedAt": "2026-12-06T17:47:10.211Z",
+  "updatedAt": "2026-12-06T17:50:43.856Z",
   "apps": {
+    "kumbara-bank": {
+      "name": "Kumbara Bank",
+      "version": "4",
+      "updated": "2026-12-06",
+      "paket": "com.azat.kumbarabank",
+      "apkMs": 1796579437729,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumbara-bank-1796579437729.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumbara-bank"
+    },
     "sehir-kurma": {
       "name": "Sehir Kurma",
       "version": "3",
