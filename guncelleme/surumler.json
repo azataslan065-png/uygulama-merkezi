@@ -1,32 +1,4 @@
 {
-  "updatedAt": "2026-12-06T17:51:29.632Z",
-  "apps": {
-    "kumbara": {
-      "name": "Kumbara",
-      "version": "4",
-      "updated": "2026-12-06",
-      "paket": "com.azat.kumbara",
-      "apkMs": 1796579484615,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumbara-1796579484615.apk",
-      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumbara"
-    },
-    "kumbara-bank": {
-      "name": "Kumbara Bank",
-      "version": "4",
-      "updated": "2026-12-06",
-      "paket": "com.azat.kumbarabank",
-      "apkMs": 1796579437729,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumbara-bank-1796579437729.apk",
-      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumbara-bank"
-    },
-    "sehir-kurma": {
-      "name": "Sehir Kurma",
-      "version": "3",
-      "updated": "2026-12-06",
-      "paket": "com.azat.sehirkurma",
-      "apkMs": 1796573331000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-sehir-kurma-1796573330312.apk",
-      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/sehir-kurma"
-    }
-  }
+  "updatedAt": "2026-12-09T13:16:10.032Z",
+  "apps": {}
 }
