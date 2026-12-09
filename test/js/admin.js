@@ -454,18 +454,84 @@
     const inv = Object.entries(live.invites).filter(([, x]) => x).sort(([, x], [, y]) => (y.created || 0) - (x.created || 0));
     const devs = Object.entries(live.devs).filter(([, x]) => x).sort(([, x], [, y]) => (y.created || 0) - (x.created || 0));
     view.innerHTML = html`<div class="view"><div class="sec-h" style="margin-top:14px"><h2>Kişiler</h2></div>
-      <div class="chips" style="padding-top:0"><button class="chip ${peopleTab === "davet" ? "on" : ""}" data-pt="davet">Davetliler<span class="n">${inv.length}</span></button><button class="chip ${peopleTab === "gel" ? "on" : ""}" data-pt="gel">Geliştiriciler<span class="n">${devs.length}</span></button></div>
-      ${peopleTab === "davet" ? html`<p class="help" style="margin:4px 0 14px">Herkese ayrı bir davet bağlantısı ver. Test sürümlerini yalnızca <b>Test erişimi</b>'nden seçtiğin kişiler görür.</p>
+      <div class="chips" style="padding-top:0"><button class="chip ${peopleTab === "davet" ? "on" : ""}" data-pt="davet">Davetliler<span class="n">${inv.length}</span></button><button class="chip ${peopleTab === "gel" ? "on" : ""}" data-pt="gel">Geliştiriciler<span class="n">${devs.length}</span></button><button class="chip ${peopleTab === "aktif" ? "on" : ""}" data-pt="aktif">Aktif ve istatistik<span class="n">${aktifSay()}</span></button></div>
+      ${peopleTab === "aktif" ? raw(aktifHtml()) : peopleTab === "davet" ? html`<p class="help" style="margin:4px 0 14px">Herkese ayrı bir davet bağlantısı ver. Test sürümlerini yalnızca <b>Test erişimi</b>'nden seçtiğin kişiler görür.</p>
         <button class="btn primary block" id="newInv">${raw(I.plus)}Yeni davet oluştur</button>
         <div style="margin-top:14px">${inv.length ? inv.map(([code, x]) => personCard(code, x)) : html`<div class="empty"><div class="em">${raw(I.users)}</div><h3>Henüz davet yok</h3><p>İlk davet bağlantısını oluştur ve paylaş.</p></div>`}</div>`
       : html`<p class="help" style="margin:4px 0 14px">Geliştiriciler kendi uygulamalarını yükler ve düzenler; başka hiçbir şey göremez. Gönderdikleri onay beklemeden mağazaya girer; <b>Uygulamalar</b> sekmesinden yayından kaldırabilir ya da silebilirsin.</p>
         <button class="btn primary block" id="newDev">${raw(I.plus)}Yeni geliştirici</button>
         <div style="margin-top:14px">${devs.length ? devs.map(([code, x]) => devCard(code, x)) : html`<div class="empty"><div class="em">${raw(I.users)}</div><h3>Henüz geliştirici yok</h3><p>Bir geliştirici ekle, bağlantısını ona gönder.</p></div>`}</div>`}</div>`.s;
     $$("[data-pt]").forEach((b) => b.onclick = () => { peopleTab = b.dataset.pt; people(true); });
-    if (peopleTab === "davet") { $("#newInv").onclick = newInvite; $$("[data-code]").forEach((c) => bindPerson(c, c.dataset.code)); }
+    clearInterval(aktifSaat);
+    if (peopleTab === "aktif") { bindAktif(); aktifSaat = setInterval(async () => { if (location.hash !== "#/kisiler" || peopleTab !== "aktif") return clearInterval(aktifSaat); await loadLive(["members", "events"]); people(true); }, 30000); }
+    else if (peopleTab === "davet") { $("#newInv").onclick = newInvite; $$("[data-code]").forEach((c) => bindPerson(c, c.dataset.code)); }
     else { $("#newDev").onclick = newDev; $$("[data-dcode]").forEach((c) => bindDev(c, c.dataset.dcode)); }
     if (!soft) scrollTo(0, 0);
   }
+  /* ---------- aktif kullanıcılar ve istatistik (2026-12-09, kullanıcı: "Yönetici aktif kullanıcıları görebilir ve çeşitli
+     istatistikleri detaylı bir şekilde kontrol edebilir") ----------
+     Kaynak: members/<cihaz> (son görülme, ilk görülme, açılış sayısı, gün gün giriş, dakikalık nabızla süre, açtığı uygulama sayfaları,
+     mağaza APK'sı mı site mi) ve events/dl (indirmeler). Sekme açıkken 30 sn'de bir yenilenir. */
+  let aktifSaat = 0, aktifSira = "son";
+  const AKTIF_MS = 3 * 60e3;
+  const uyeler = () => Object.entries(live.members).filter(([, m]) => m && m.code).map(([uid, m]) => Object.assign({ uid }, m));
+  const aktifSay = () => uyeler().filter((m) => m.last > Date.now() - AKTIF_MS).length;
+  const gunK = (t) => { const d = new Date(t); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); };
+  const kisiAdi = (m) => m.ad || (live.invites[m.code] || {}).name || m.name || "Adsız";
+  const sureYaz = (sn) => { sn = Math.round(sn || 0); if (sn < 60) return "1 dk'dan az"; const dk = Math.round(sn / 60); return dk < 60 ? dk + " dk" : Math.floor(dk / 60) + " sa " + (dk % 60) + " dk"; };
+  const cihazTuru = (ua) => /iPhone|iPad/.test(ua || "") ? "iPhone/iPad" : /Android/.test(ua || "") ? "Android" : /Windows|Macintosh|Linux|CrOS/.test(ua || "") ? "Bilgisayar" : "Diğer";
+  function cubuk(liste, renk) {
+    const mx = Math.max(1, ...liste.map((x) => x.v));
+    return `<div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:8px">${liste.map((x) => `<div title="${esc(x.l)}: ${x.v}" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0"><small style="font-size:10.5px;color:var(--mut)">${x.v || ""}</small><div style="width:100%;border-radius:5px 5px 2px 2px;background:${renk};height:${Math.max(x.v ? 4 : 1, Math.round((x.v / mx) * 92))}px;opacity:${x.v ? 1 : .25}"></div><small style="font-size:9.5px;color:var(--mut);margin-top:3px;white-space:nowrap">${esc(x.k)}</small></div>`).join("")}</div>`;
+  }
+  function yatay(liste) {
+    const mx = Math.max(1, ...liste.map((x) => x.v));
+    return liste.map((x) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px"><span>${esc(x.l)}</span><b>${fmtNum(x.v)}</b></div><div style="height:7px;border-radius:4px;background:var(--glass);margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.round((x.v / mx) * 100)}%;background:var(--acc,#6c8cff);border-radius:4px"></div></div></div>`).join("") || '<p class="help" style="margin:0">Henüz veri yok.</p>';
+  }
+  function aktifHtml() {
+    const now = Date.now(), U = uyeler(), gun = 864e5;
+    const say = (ms) => U.filter((m) => m.last > now - ms).length;
+    const bugun = gunK(now), kisiler = new Set(U.map((m) => m.code)).size;
+    const son14 = Array.from({ length: 14 }, (_, i) => { const t = now - (13 - i) * gun, k = gunK(t), d = new Date(t); return { k: i === 13 ? "bgn" : String(d.getDate()), l: d.toLocaleDateString("tr-TR"), v: U.filter((m) => (m.gun || {})[k] || gunK(m.last || 0) === k).length, gk: k }; });
+    const ev = evList(), dl14 = son14.map((x) => ({ k: x.k, l: x.l, v: ev.filter((e) => gunK(e.t) === x.gk).length }));
+    const gor = {}; U.forEach((m) => Object.entries(m.gor || {}).forEach(([id, n]) => (gor[id] = (gor[id] || 0) + (+n || 0))));
+    const dlA = {}; ev.forEach((e) => (dlA[e.app] = (dlA[e.app] || 0) + 1));
+    const cih = {}; U.forEach((m) => { const c = cihazTuru(m.ua) + (m.uyg && m.uyg.startsWith("apk") ? " · mağaza uygulaması" : " · tarayıcı"); cih[c] = (cih[c] || 0) + 1; });
+    const toplamSure = U.reduce((t, m) => t + (+m.sure || 0), 0), toplamOt = U.reduce((t, m) => t + (+m.oturum || 0), 0);
+    const sirala = { son: (a, b) => (b.last || 0) - (a.last || 0), sure: (a, b) => (b.sure || 0) - (a.sure || 0), oturum: (a, b) => (b.oturum || 0) - (a.oturum || 0), indirme: (a, b) => Object.keys(b.dl || {}).length - Object.keys(a.dl || {}).length }[aktifSira];
+    const kart = (m) => {
+      const on = m.last > now - AKTIF_MS, iv = live.invites[m.code] || {}, dls = Object.entries(m.dl || {}), gorL = Object.entries(m.gor || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const gunSay = Object.keys(m.gun || {}).length;
+      return `<div class="form-sec glass" style="padding:14px 16px">
+        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap"><i style="width:10px;height:10px;border-radius:50%;flex:none;background:${on ? "#3ddc84" : "rgba(255,255,255,.22)"};${on ? "box-shadow:0 0 0 4px rgba(61,220,132,.18)" : ""}"></i>
+          <b style="font-size:15.5px">${esc(kisiAdi(m))}</b>${iv.name && m.ad && nk(iv.name) !== nk(m.ad) ? `<span class="help" style="margin:0">davet: ${esc(iv.name)}</span>` : ""}${on ? '<span class="badge new">ŞU AN AKTİF</span>' : ""}${iv.active === false ? '<span class="badge hid">ERİŞİM KAPALI</span>' : ""}</div>
+        <p class="help" style="margin:6px 0 0">${on ? "Şu an mağazada" : "Son görülme " + (ago(m.last) || "—")}${m.son ? " · son baktığı: " + esc(appName(m.son)) : ""}</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:10px">
+          ${[["Açılış", fmtNum(+m.oturum || 0)], ["Süre", sureYaz(m.sure)], ["Gün", gunSay || 1], ["İndirme", dls.length], ["İlk giriş", m.ilk ? fmtDate(m.ilk) : "—"]].map(([k, v]) => `<div style="background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 10px"><small style="color:var(--mut);font-size:11.5px">${k}</small><div style="font-weight:800;font-size:14px;margin-top:2px">${v}</div></div>`).join("")}</div>
+        <p class="help" style="margin:9px 0 0">${esc(cihazTuru(m.ua))}${shortUa(m.ua) && shortUa(m.ua) !== cihazTuru(m.ua) ? " · " + esc(shortUa(m.ua)) : ""} · ${m.uyg ? esc(m.uyg.startsWith("apk") ? "mağaza uygulaması " + m.uyg.slice(4) : "tarayıcı") : "—"} · kod ${esc(m.code)}</p>
+        ${gorL.length ? `<p class="help" style="margin:5px 0 0">En çok baktığı: ${gorL.map(([id, n]) => esc(appName(id)) + " (" + n + ")").join(", ")}</p>` : ""}
+        ${dls.length ? `<p class="help" style="margin:5px 0 0">İndirdikleri: ${dls.map(([id, d]) => esc(appName(id)) + " v" + esc(d.v || "") + (d.beta ? " (test)" : "")).join(", ")}</p>` : ""}</div>`;
+    };
+    const aktifler = U.filter((m) => m.last > now - AKTIF_MS).sort(sirala);
+    return `<div class="kpis" style="margin-top:6px">
+        <div class="kpi glass"><span>Şu an aktif</span><b style="color:#3ddc84">${say(AKTIF_MS)}</b><small>son 3 dakikada</small></div>
+        <div class="kpi glass"><span>Bugün</span><b>${U.filter((m) => (m.gun || {})[bugun] || gunK(m.last || 0) === bugun).length}</b><small>cihaz girdi</small></div>
+        <div class="kpi glass"><span>7 gün</span><b>${say(7 * gun)}</b><small>30 günde ${say(30 * gun)}</small></div>
+        <div class="kpi glass"><span>Toplam</span><b>${kisiler}</b><small>kişi · ${U.length} cihaz</small></div>
+        <div class="kpi glass"><span>Açılış</span><b>${fmtNum(toplamOt)}</b><small>toplam</small></div>
+        <div class="kpi glass"><span>Kullanım</span><b style="font-size:20px">${sureYaz(toplamSure)}</b><small>toplam süre</small></div></div>
+      <section class="sec"><div class="sec-h"><h2>Şu an aktif</h2><span>30 sn'de bir yenilenir</span></div>
+        ${aktifler.length ? aktifler.map(kart).join("") : '<div class="empty glass" style="padding:18px"><p style="margin:0">Şu an mağazada kimse yok.</p></div>'}</section>
+      <section class="sec"><div class="sec-h"><h2>Günlük giriş</h2><span>son 14 gün · cihaz</span></div><div class="form-sec glass">${cubuk(son14, "#3ddc84")}</div></section>
+      <section class="sec"><div class="sec-h"><h2>Günlük indirme</h2><span>son 14 gün</span></div><div class="form-sec glass">${cubuk(dl14, "var(--acc,#6c8cff)")}</div></section>
+      <section class="sec"><div class="sec-h"><h2>En çok bakılan</h2><span>uygulama sayfası</span></div><div class="form-sec glass">${yatay(Object.entries(gor).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, v]) => ({ l: appName(id), v })))}</div></section>
+      <section class="sec"><div class="sec-h"><h2>En çok indirilen</h2><span>tüm indirmeler</span></div><div class="form-sec glass">${yatay(Object.entries(dlA).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, v]) => ({ l: appName(id), v })))}</div></section>
+      <section class="sec"><div class="sec-h"><h2>Cihazlar</h2><span>nereden giriyorlar</span></div><div class="form-sec glass">${yatay(Object.entries(cih).sort((a, b) => b[1] - a[1]).map(([l, v]) => ({ l, v })))}</div></section>
+      <section class="sec"><div class="sec-h"><h2>Tüm kullanıcılar</h2><span>${U.length} cihaz</span></div>
+        <div class="chips" style="padding-top:0">${[["son", "Son görülme"], ["sure", "Süre"], ["oturum", "Açılış"], ["indirme", "İndirme"]].map(([k, l]) => `<button class="chip ${aktifSira === k ? "on" : ""}" data-sira="${k}">${l}</button>`).join("")}</div>
+        ${U.length ? U.sort(sirala).map(kart).join("") : '<div class="empty glass" style="padding:18px"><p style="margin:0">Henüz mağazaya giren olmadı.</p></div>'}</section>`;
+  }
+  function bindAktif() { $$("[data-sira]").forEach((b) => b.onclick = () => { aktifSira = b.dataset.sira; people(true); }); }
   /* ---------- geliştiriciler ---------- */
   const devUrl = (code) => C.siteUrl + "gelistirici.html?g=" + code;
   function devCard(code, x) {
@@ -528,7 +594,7 @@
     const dls = {}; ms.forEach((m) => Object.entries(m.dl || {}).forEach(([id, d]) => { if (!dls[id] || dls[id].t < d.t) dls[id] = d; }));
     const dev = [...new Set(ms.map((m) => shortUa(m.ua)).filter(Boolean))].join(", ");
     return html`<div class="form-sec glass" data-code="${code}" style="${x.active ? "" : "opacity:.6"}">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">${x.name || "İsimsiz"}</b>${devNames().some((v) => nk(v) === nk(x.name)) ? raw('<span class="badge hid">AD GELİŞTİRİCİYLE AYNI</span>') : ""}
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">${x.name || "İsimsiz"}</b>${(() => { const a = [...new Set(ms.map((m) => m.ad).filter((v) => v && nk(v) !== nk(x.name)))]; return a.length ? raw(`<span class="help" style="margin:0">yazdığı ad: ${esc(a.join(", "))}</span>`) : ""; })()}${devNames().some((v) => nk(v) === nk(x.name)) ? raw('<span class="badge hid">AD GELİŞTİRİCİYLE AYNI</span>') : ""}
         ${x.active ? raw('<span class="badge new">AKTİF</span>') : raw('<span class="badge hid">İPTAL</span>')}${x.beta ? raw('<span class="badge beta">TÜM TESTLER</span>') : Object.keys(x.test || {}).length ? raw(`<span class="badge beta">${Object.keys(x.test).length} TEST</span>`) : ""}</div>
       <p class="help" style="margin:6px 0 0">${ms.length ? `${ms.length} cihaz · son giriş ${ago(last) || "—"}${dev ? " · " + dev : ""}` : "Henüz bağlantıyı açmadı"}</p>
       ${Object.keys(dls).length ? html`<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${Object.entries(dls).map(([id, d]) => { const cur = appCur(id), oldv = !d.beta && cur && d.v !== cur; return html`<span class="chip" style="min-height:30px;font-size:12.5px;${oldv ? "color:var(--warn);border-color:rgba(255,192,72,.35)" : ""}">${appName(id)} v${d.v}${d.beta ? " (test)" : ""}${oldv ? " · eski" : ""}</span>`; })}</div>` : ""}

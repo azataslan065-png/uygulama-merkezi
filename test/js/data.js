@@ -399,10 +399,41 @@
       LS.set("um.invite", code); return code;
     },
     async invite() { const c = this.code() || (await FB.get("claims/" + FB.uid).catch(() => null)); if (!c) return null; LS.set("um.invite", c); const iv = await FB.get("invites/" + c).catch(() => null); return iv ? Object.assign({ code: c }, iv) : null; },
-    async touch(inv) {
-      const ua = navigator.userAgent.replace(/\s+/g, " ").slice(0, 190);
-      await FB.update("members/" + FB.uid, { code: inv.code, name: String(inv.name || "").slice(0, 60), last: Date.now(), ua }).catch(() => {});
+    /* (2026-12-09, kullanıcı: "referans kodunu girince isim zorunluluğunu da karşılamak zorundadır") kişinin kendi yazdığı ad.
+       Davet adı (yöneticinin verdiği) "name" alanında ayrı durur. */
+    adKontrol(ad) {
+      ad = String(ad || "").replace(/\s+/g, " ").trim();
+      if (ad.length < 2) { const e = new Error("Adını yaz (en az 2 harf)."); e.code = "ad"; throw e; }
+      if (ad.length > 40 || !/\p{L}/u.test(ad)) { const e = new Error("Geçerli bir ad yaz."); e.code = "ad"; throw e; }
+      return ad;
     },
+    async ad() {
+      const l = LS.get("um.ad", ""); if (l) return l;
+      const v = await FB.get("members/" + FB.uid + "/ad").catch(() => null);
+      if (v) LS.set("um.ad", v); return v || "";
+    },
+    async adKaydet(ad) { ad = this.adKontrol(ad); await FB.update("members/" + FB.uid, { ad }); LS.set("um.ad", ad); return ad; },
+    /* Etkinlik istatistiği (yönetici panelinde "Aktif ve istatistik"): açılış sayısı, ilk/son görülme, gün gün giriş,
+       uygulamada geçen süre (dakikalık nabız) ve açılan uygulama sayfaları */
+    _inc(n) { try { return firebase.database.ServerValue.increment(n); } catch (e) { return n; } },
+    gunKey(t) { const d = new Date(t || Date.now()); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); },
+    async touch(inv) {
+      const ua = navigator.userAgent.replace(/\s+/g, " ").slice(0, 190), now = Date.now();
+      let surum = ""; try { if (window.UMYerel && UMYerel.surum) surum = String(UMYerel.surum() || "").slice(0, 30); } catch (e) {}
+      const u = { code: inv.code, name: String(inv.name || "").slice(0, 60), last: now, ua, oturum: this._inc(1), ["gun/" + this.gunKey(now)]: true, uyg: surum ? "apk " + surum : "site" };
+      if (!LS.get("um.ilk", "")) { u.ilk = now; LS.set("um.ilk", "1"); }
+      await FB.update("members/" + FB.uid, u).catch(() => {});
+      this._nabizKur();
+    },
+    _nabiz: 0,
+    _nabizKur() {
+      if (this._nabiz) return;
+      this._nabiz = setInterval(() => {
+        if (document.hidden) return;
+        FB.update("members/" + FB.uid, { last: Date.now(), sure: this._inc(60), ["gun/" + this.gunKey()]: true }).catch(() => {});
+      }, 60000);
+    },
+    gor(appId) { if (!appId) return; FB.update("members/" + FB.uid, { son: String(appId).slice(0, 60), ["gor/" + appId]: this._inc(1) }).catch(() => {}); },
     /* Test sayfasına tek seferlik giriş jetonu (kurallar: yalnızca o testi açılmış davetli ya da sahip yazabilir; test kapalıysa yazılamaz) */
     async testGiris(appId) {
       const harf = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(32));
