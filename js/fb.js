@@ -102,7 +102,8 @@
         (top === "gapps" && parts(p)[1] && this._dev(parts(p)[1])) ||
         (top === "gapps" && this._member()) ||
         (top === "invites" && parts(p).length === 2 && dig(d, "claims/" + this.uid) === parts(p)[1]) ||
-        (top === "claims" && parts(p)[1] === this.uid);
+        (top === "claims" && parts(p)[1] === this.uid) ||
+        (top === "members" && parts(p)[1] === this.uid);   // (2026-12-09) kişi kendi kaydını (adını) okuyabilir
       if (!ok) throw this._deny();
       const v = dig(d, p); return v === undefined ? null : JSON.parse(JSON.stringify(v));
     },

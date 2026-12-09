@@ -344,6 +344,8 @@
 
   /* ---------- DETAY ---------- */
   function detail(id) {
+    // sayfa yeniden çizildiğinde (ör. indirme ilerlemesi) tekrar sayılmaz; başka sayfaya gidip dönünce yeniden sayılır
+    if (state.invite && !state.invite.owner && state._gorId !== id) { state._gorId = id; D.member.gor(id); }
     const a = byId(id);
     if (!a) { view.innerHTML = html`<div class="view"><div class="empty" style="margin-top:24px"><div class="em">${raw(I.search)}</div><h3>Uygulama bulunamadı</h3><p>Kaldırılmış ya da gizlenmiş olabilir.</p><a class="btn outline" style="margin-top:16px" href="#/">Mağazaya dön</a></div></div>`.s; return; }
     document.body.classList.add("on-detail");
@@ -493,14 +495,38 @@
     document.body.classList.add("gated");
     view.innerHTML = html`<div class="gate view"><div class="box"><div class="logo big">${raw(I.logo)}</div><h2>Bu mağaza özeldir</h2>
       <p>${msg || "Uygulamaları görmek için sana gönderilen davet bağlantısını aç ya da davet kodunu gir."}</p>
-      <input class="inp" id="code" placeholder="Davet kodu" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn primary block" style="margin-top:10px" id="codeBtn"><span>Giriş</span></button>
+      <input class="inp" id="code" placeholder="Davet kodu" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <input class="inp" id="gAd" placeholder="Adın ve soyadın" maxlength="40" autocomplete="name" style="margin-top:10px"><button class="btn primary block" style="margin-top:10px" id="codeBtn"><span>Giriş</span></button>
       ${!Y && isAndroid ? html`<a class="btn outline block" style="margin-top:10px" href="${appLink()}">${raw(I.open)}<span>Uygulama Merkezi uygulamasında aç</span></a>` : ""}</div></div>`.s;
     const go = async () => {
+      let ad; try { ad = D.member.adKontrol($("#gAd").value); } catch (e) { $("#gAd").focus(); return toast(e.message, "warn"); }
       UI.loading(true, "Kontrol ediliyor…");
-      try { await D.member.claim($("#code").value); UI.loading(false); toast("Hoş geldin!", "ok"); start(); }
-      catch (e) { UI.loading(false); alertErr("Kod hatalı", e.code === "badcode" ? "Davet kodunu kontrol et ya da mağaza sahibinden yeni bağlantı iste." : e.message); }
+      try { await D.member.claim($("#code").value); }
+      catch (e) { UI.loading(false); return alertErr("Kod hatalı", e.code === "badcode" ? "Davet kodunu kontrol et ya da mağaza sahibinden yeni bağlantı iste." : e.message); }
+      // Ad, kod kabul edildikten sonra yazılır (kural: yalnızca geçerli davetli kendi kaydına yazabilir); geliştirici adıyla çakışma start()'ta denetlenir
+      LS_setAdBekleyen(ad);
+      UI.loading(false); start();
     };
-    $("#codeBtn").onclick = go; $("#code").addEventListener("keydown", (e) => e.key === "Enter" && go());
+    $("#codeBtn").onclick = go; ["#code", "#gAd"].forEach((q) => $(q).addEventListener("keydown", (e) => e.key === "Enter" && go()));
+  }
+  const LS_setAdBekleyen = (ad) => { try { sessionStorage.setItem("um.adBekleyen", ad); } catch (e) {} };
+  const LS_adBekleyen = () => { try { return sessionStorage.getItem("um.adBekleyen") || ""; } catch (e) { return ""; } };
+  /* (2026-12-09) Ad zorunlu: davet bağlantısıyla gelen ya da eskiden adsız giriş yapmış kişi de adını yazmadan mağazayı göremez.
+     Ad geliştirici adlarından biriyle aynı olamaz (davetli ve geliştirici hesapları ayrı). */
+  const gelAdlari = () => [state.db && state.db.store.owner, ...((state.db && state.db.apps) || []).map((a) => a.devName), ...(state.dev || []).map((a) => a.devName)].filter(Boolean).map((v) => String(v).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim());
+  function adSor(onay, hata) {
+    document.body.classList.add("gated");
+    view.innerHTML = html`<div class="gate view"><div class="box"><div class="logo big">${raw(I.logo)}</div><h2>Adın nedir?</h2>
+      <p>${hata || "Mağazaya girmek için adını yaz."}</p>
+      <input class="inp" id="gAd" placeholder="Adın ve soyadın" maxlength="40" autocomplete="name" value="${LS_adBekleyen()}"><button class="btn primary block" style="margin-top:10px" id="adBtn"><span>Devam</span></button></div></div>`.s;
+    const go = async () => {
+      let ad; try { ad = D.member.adKontrol($("#gAd").value); } catch (e) { $("#gAd").focus(); return toast(e.message, "warn"); }
+      if (gelAdlari().includes(ad.toLocaleLowerCase("tr"))) return toast("Bu ad bir geliştiriciye ait; başka bir ad yaz.", "warn", 3500);
+      UI.loading(true, "Kaydediliyor…");
+      try { await D.member.adKaydet(ad); UI.loading(false); document.body.classList.remove("gated"); onay(); }
+      catch (e) { UI.loading(false); alertErr("Kaydedilemedi", e.message); }
+    };
+    $("#adBtn").onclick = go; $("#gAd").addEventListener("keydown", (e) => e.key === "Enter" && go()); setTimeout(() => $("#gAd").focus(), 50);
   }
 
   /* ---------- yönlendirme ---------- */
@@ -522,6 +548,7 @@
     if (!state.db) return;
     document.body.classList.remove("gated", "on-detail");
     const h = location.hash || "#/";
+    if (!h.startsWith("#/app/")) state._gorId = null;
     $$("#tabbar a").forEach((a) => a.classList.toggle("on", (a.dataset.tab === "fav" && h.startsWith("#/favoriler")) || (a.dataset.tab === "bell" && h.startsWith("#/bildirimler")) || (a.dataset.tab === "home" && !/^#\/(favoriler|bildirimler|app\/)/.test(h))));
     if (h.startsWith("#/paket/")) { const pk = decodeURIComponent(h.slice(8)), a = visibleApps().find((x) => pkgs(x).includes(pk)); if (a) { location.replace("#/app/" + encodeURIComponent(a.id)); return; } unknownPackage(pk); return; }
     if (h.startsWith("#/app/")) detail(decodeURIComponent(h.slice(6)));
@@ -556,6 +583,12 @@
       try { r = await D.loadCatalog(); }
       catch (e) { if (e.code === "denied") { localStorage.removeItem("um.invite"); return gate("Davetin artık geçerli değil. Mağaza sahibinden yeni bir davet iste."); } throw e; }
       state.db = r.db; state.offline = r.offline;
+      if (!owner) {
+        let ad = await D.member.ad(); const bek = LS_adBekleyen();
+        if (!ad && bek && !gelAdlari().includes(bek.toLocaleLowerCase("tr"))) { try { ad = await D.member.adKaydet(bek); } catch (e) {} }
+        try { sessionStorage.removeItem("um.adBekleyen"); } catch (e) {}
+        if (!ad) return adSor(() => start(), bek ? "Bu ad bir geliştiriciye ait; başka bir ad yaz." : "");
+      }
       // Yalnızca yöneticiye açık uygulamalar: sahibin kendisi ve yönetici panelinde Ayarlar'a girilen TEK mağaza (davet) kodundaki kişi görür.
       // Diğer herkes için sunucu kuralı okumayı reddeder; loadOzel boş liste döner.
       state.ozel = await D.loadOzel();
