@@ -235,11 +235,30 @@
   window.UI = { fmtZamanDe, testSureHtml, testSureBagla, testSureOku, yayinZamanHtml, yayinZamanBagla, yayinZamanOku, fmtZaman, geriSayim, yerelGiris, yerelOku, sinirKur, $, $$, html, raw, esc, I, toast, modal, dialog, alertErr, confirmDlg, loading, copy, qrSvg, shareSheet, fmtNum, fmtDate, fmtSize, ago, slug, sha256, appIcon, starsHtml, readImage };
 })();
 
-/* (2026-12-10) Açılamayan mağaza görseli/videosu birkaç saniye sonra önbelleği atlayarak bir kez daha denenir
-   (yeni yayınlanmış dosya o an sitede henüz yoksa ya da bağlantı anlık koptuysa kendiliğinden düzelir). */
-addEventListener("error", (e) => {
-  const el = e.target; if (!el || !/^(IMG|VIDEO|SOURCE)$/.test(el.tagName)) return;
-  const src = el.getAttribute("src") || ""; if (!/\/assets\//.test(src) || el.dataset.umTekrar) return;
-  el.dataset.umTekrar = "1";
-  setTimeout(() => { el.src = src + (src.includes("?") ? "&" : "?") + "r=" + Date.now(); if (el.tagName === "VIDEO") el.load(); }, 4000);
-}, true);
+/* (2026-12-10) MEDYA YEDEĞİ. Yayın artık sitenin (GitHub Pages, ~70 sn-3 dk) yenilenmesini beklemiyor. Sitede henüz olmayan (ya da sitenin
+   önbelleğinde "bulunamadı" kalmış) görsel/video açılamazsa hemen GitHub'ın dosya adresinden (raw.githubusercontent.com; dosya
+   yüklendiği anda hazır) gösterilir. O da açılmazsa 15 sn sonra sitedeki adres, 30 sn sonra yine dosya adresi denenir.
+   Video kapak görselleri (poster) "error" olayı vermediği için ayrıca denetlenir. */
+(() => {
+  const C = window.UM_CONFIG || {}, kok = C.rootUrl || C.siteUrl || "", R = C.repo || {};
+  const ham = (yol) => `https://raw.githubusercontent.com/${R.owner}/${R.name}/${R.branch || "main"}/${yol}`;
+  const yolu = (u) => { u = String(u || "").split("?")[0]; if (kok && u.startsWith(kok)) return u.slice(kok.length); const m = u.match(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/(.+)$/); return m ? m[1] : ""; };
+  const degistir = (el, src) => { el.src = src; if (el.tagName === "VIDEO") el.load(); };
+  addEventListener("error", (e) => {
+    const el = e.target; if (!el || !/^(IMG|VIDEO)$/.test(el.tagName) || !R.owner) return;
+    const yol = yolu(el.currentSrc || el.getAttribute("src")); if (!/^assets\//.test(yol)) return;
+    const n = +(el.dataset.umTekrar || 0); if (n >= 3) return; el.dataset.umTekrar = n + 1;
+    if (n === 0) degistir(el, ham(yol));
+    else if (n === 1) setTimeout(() => degistir(el, kok + yol + "?r=" + Date.now()), 15000);
+    else setTimeout(() => degistir(el, ham(yol) + "?r=" + Date.now()), 30000);
+  }, true);
+  const posterDenetle = (v) => {
+    const p = v.getAttribute("poster"); if (!p || v.dataset.umPoster) return; v.dataset.umPoster = "1";
+    const yol = yolu(p); if (!/^assets\//.test(yol)) return;
+    const im = new Image(); im.onerror = () => v.setAttribute("poster", ham(yol)); im.src = p;
+  };
+  const tara = (kok2) => { if (kok2 && kok2.querySelectorAll) kok2.querySelectorAll("video[poster]").forEach(posterDenetle); };
+  const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.tagName === "VIDEO") posterDenetle(n); tara(n); } })));
+  const basla = () => { tara(document); mo.observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) basla(); else addEventListener("DOMContentLoaded", basla);
+})();
