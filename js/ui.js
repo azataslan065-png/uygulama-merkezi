@@ -234,3 +234,12 @@
 
   window.UI = { fmtZamanDe, testSureHtml, testSureBagla, testSureOku, yayinZamanHtml, yayinZamanBagla, yayinZamanOku, fmtZaman, geriSayim, yerelGiris, yerelOku, sinirKur, $, $$, html, raw, esc, I, toast, modal, dialog, alertErr, confirmDlg, loading, copy, qrSvg, shareSheet, fmtNum, fmtDate, fmtSize, ago, slug, sha256, appIcon, starsHtml, readImage };
 })();
+
+/* (2026-12-10) Açılamayan mağaza görseli/videosu birkaç saniye sonra önbelleği atlayarak bir kez daha denenir
+   (yeni yayınlanmış dosya o an sitede henüz yoksa ya da bağlantı anlık koptuysa kendiliğinden düzelir). */
+addEventListener("error", (e) => {
+  const el = e.target; if (!el || !/^(IMG|VIDEO|SOURCE)$/.test(el.tagName)) return;
+  const src = el.getAttribute("src") || ""; if (!/\/assets\//.test(src) || el.dataset.umTekrar) return;
+  el.dataset.umTekrar = "1";
+  setTimeout(() => { el.src = src + (src.includes("?") ? "&" : "?") + "r=" + Date.now(); if (el.tagName === "VIDEO") el.load(); }, 4000);
+}, true);

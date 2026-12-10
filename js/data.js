@@ -71,6 +71,11 @@
     Object.values(betas || {}).forEach((b) => { if (b) { al(b.bas); al(b.bit); } });
     return n === Infinity ? 0 : n;
   }
+  /* (2026-12-10, kullanıcı: "yayınlandıktan sonra ilgili fotoğraf ve videolar bazen yüklenme hatası verebiliyor")
+     KÖK SEBEP 1: medya deponun KÖKÜNDEKİ assets/ klasörüne yazılır ama katalogda göreli yol ("assets/apps/...") olarak durur;
+     test mağazası (…/uygulama-merkezi/test/) bunu kendi klasörüne göre çözüp …/test/assets/... istiyordu → hepsi 404.
+     Artık göreli yollar her zaman kök site adresine göre tam adrese çevrilir (kök ve test mağazası, yönetim paneli aynı dosyayı görür). */
+  const mediaUrl = (p) => !p || /^(https?:|data:|blob:)/i.test(p) ? (p || "") : (C.rootUrl || C.siteUrl) + String(p).replace(/^\.?\//, "");
   function normApp(a) {
     return {
       id: a.id, name: a.name || "", short: a.short || "", description: a.description || "",
@@ -79,10 +84,10 @@
       // kaynak: GitHub'daki güncel APK (geliştirici her yüklediğinde değişir). apkUrl: kullanıcıya giden, "Güncelle" ile onaylanmış sabit kopya
       kaynak: a.kaynak || "",
       features: list(a.features), category: a.category || "", version: String(a.version || "1.0").trim().replace(/^v(?=\d)/i, ""),
-      video: a.video || "", videoPoster: a.videoPoster || "",
+      video: mediaUrl(a.video), videoPoster: mediaUrl(a.videoPoster),
       updated: a.updated || today(), created: a.created || a.updated || today(),
       size: a.size || "", minAndroid: a.minAndroid || "", downloads: +a.downloads || 0, apkUrl: a.apkUrl || "",
-      icon: a.icon || "", cover: a.cover || "", screenshots: arr(a.screenshots).filter(Boolean),
+      icon: mediaUrl(a.icon), cover: mediaUrl(a.cover), screenshots: arr(a.screenshots).filter(Boolean).map(mediaUrl),
       whatsNew: list(a.whatsNew), knownIssues: list(a.knownIssues),
       changelog: arr(a.changelog).map((c) => ({ version: String(c.version || ""), date: c.date || "", notes: list(c.notes), url: c.url || "" })),
       requirements: Object.assign({ android: "", ram: "", storage: "" }, a.requirements || {}, { permissions: list((a.requirements || {}).permissions) }),
@@ -214,6 +219,19 @@
     });
     return out;
   }
+  const medyaOf = (a) => [a.icon, a.cover, a.video, a.videoPoster, ...(a.screenshots || [])].filter((v) => v && !String(v).startsWith("data:"));
+  async function siteHazir(urls, onStep, sinirMs = 5 * 60e3) {
+    const bas = Date.now(), kalan = new Set(urls);
+    while (kalan.size && Date.now() - bas < sinirMs) {
+      onStep(`Site güncelleniyor, görseller yayına giriyor… (${urls.length - kalan.size}/${urls.length})`);
+      await Promise.all([...kalan].map(async (u) => {
+        try { const r = await fetch(u + (u.includes("?") ? "&" : "?") + "um=" + Date.now(), { method: "HEAD", cache: "no-store" }); if (r.ok) kalan.delete(u); } catch (e) {}
+      }));
+      if (kalan.size) await new Promise((r) => setTimeout(r, 6000));
+    }
+    // 5 dk'da açılmayan olursa yine yayınlanır (dosyalar yüklendi, yeniden yüklemek kopya üretir); mağaza açılmayanı kendisi yeniden dener
+    if (kalan.size) { onStep(`${kalan.size} görsel henüz sitede değil; yine de yayınlanıyor…`); console.warn("Sitede henüz açılmayan:", [...kalan]); }
+  }
   async function publish(db, prev, onStep = () => {}) {
     const out = JSON.parse(JSON.stringify(db));
     const jobs = [];
@@ -254,6 +272,12 @@
     });
     const zamansiz = (a) => { const c = Object.assign({}, a); delete c.zaman; if (!c.yayin) { delete c.yayin; delete c.yakinda; } if (!c.bekleyen) delete c.bekleyen; return c; };
     out.apps = out.apps.map(zamansiz);
+    /* KÖK SEBEP 2: görseller GitHub'a yüklenir yüklenmez katalog yayınlanıyordu; site (GitHub Pages) yeni dosyaları ancak 1-3 dk sonra
+       (her görsel ayrı kayıt olduğundan bazen daha geç) sunar. O arada mağazayı açan kişi 404 alıyor, 404 de tarayıcıda 10 dk'ya kadar
+       önbellekte kalabiliyordu. Artık katalog, yeni eklenen her fotoğraf/video sitede gerçekten açılana kadar yayınlanmaz. */
+    const eskiMedya = new Set(((prev && prev.apps) || []).flatMap(medyaOf).map(mediaUrl));
+    const yeniMedya = [...new Set(out.apps.flatMap(medyaOf).map(mediaUrl))].filter((u) => u && !eskiMedya.has(u) && u.startsWith(C.rootUrl || C.siteUrl));
+    if (yeniMedya.length) await siteHazir(yeniMedya, onStep);
     const beta = {};
     out.apps.forEach((a) => { if (a.beta && !a.adminOnly) beta[a.id] = a.beta; });
     const strip = (a) => { const c = Object.assign({}, a); delete c.beta; return c; };
