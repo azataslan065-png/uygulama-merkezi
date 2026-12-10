@@ -327,7 +327,10 @@
        önbellekte kalabiliyordu. Artık katalog, yeni eklenen her fotoğraf/video sitede gerçekten açılana kadar yayınlanmaz. */
     const eskiMedya = new Set(((prev && prev.apps) || []).flatMap(medyaOf).map(mediaUrl));
     const yeniMedya = [...new Set(out.apps.flatMap(medyaOf).map(mediaUrl))].filter((u) => u && !eskiMedya.has(u) && u.startsWith(C.rootUrl || C.siteUrl));
-    if (yeniMedya.length && GitHub.sonSha) await siteHazir(GitHub.sonSha, yeniMedya.length, onStep);
+    /* (2026-12-10, kullanıcı: "Niye bu kadar uzun sürüyor" → "Köke yükle bunu") Site (GitHub Pages) her yayında ~70 sn'de, yoğunken
+       2-3 dk'da yenilenir; bu bekleme kaldırıldı. Yayın görseller GitHub'a gidince biter. Site henüz yenilenmemişken mağaza yeni görseli
+       GitHub'ın dosya adresinden (raw.githubusercontent.com) gösterir (bkz. ui.js "medya yedeği"). siteHazir() artık çağrılmaz. */
+    void yeniMedya;
     const beta = {};
     out.apps.forEach((a) => { if (a.beta && !a.adminOnly) beta[a.id] = a.beta; });
     const strip = (a) => { const c = Object.assign({}, a); delete c.beta; return c; };
