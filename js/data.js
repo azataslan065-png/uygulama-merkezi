@@ -155,7 +155,27 @@
       const r = await this.api(`/contents/${path}`, { method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.assign({ message, content: b64, branch: C.repo.branch }, sha ? { sha } : {})) });
       if (!r.ok) { const j = await r.json().catch(() => ({})); if (r.status === 403 || /not accessible/i.test(j.message || "")) throw new Error(NO_WRITE); throw new Error(`${path} yazılamadı: ${j.message || r.status}`); }
-      return r.json();
+      const j = await r.json(); if (j && j.commit && j.commit.sha) this.sonSha = j.commit.sha;   // yayının bekleyeceği kayıt
+      return j;
+    },
+    /* (2026-12-10) Birden çok dosya TEK kayıtta: her dosya ayrı kayıt olunca her biri ayrı site güncellemesi başlatıyor, bunlar
+       birbirini iptal edip GitHub'ın yayın kuyruğunu tıkıyordu (9 görsel = 9 güncelleme). Artık bir yayının bütün görselleri tek
+       kayıtta gider; site bir kez güncellenir. Arada başka bir kayıt gelirse (ör. sürüm dosyası) en yeni hâlin üstüne yeniden kurulur. */
+    async putMany(files, message) {
+      if (!files.length) return null;
+      if (files.length === 1) return this.put(files[0].path, files[0].b64, message);
+      const js = async (path, opt) => { const r = await this.api(path, opt); const j = await r.json().catch(() => ({})); if (!r.ok) { if (r.status === 403 || /not accessible/i.test(j.message || "")) throw new Error(NO_WRITE); const e = new Error((j.message || r.status) + ""); e.status = r.status; throw e; } return j; };
+      const post = (path, body, method = "POST") => js(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const blobs = [];
+      for (const f of files) blobs.push({ path: f.path, mode: "100644", type: "blob", sha: (await post("/git/blobs", { content: f.b64, encoding: "base64" })).sha });
+      for (let deneme = 0; deneme < 4; deneme++) {
+        const head = (await js(`/git/ref/heads/${C.repo.branch}`, { cache: "no-store" })).object.sha;
+        const base = (await js(`/git/commits/${head}`, { cache: "no-store" })).tree.sha;
+        const tree = (await post("/git/trees", { base_tree: base, tree: blobs })).sha;
+        const commit = (await post("/git/commits", { message, tree, parents: [head] })).sha;
+        try { await post(`/git/refs/heads/${C.repo.branch}`, { sha: commit, force: false }, "PATCH"); this.sonSha = commit; return { commit: { sha: commit } }; }
+        catch (e) { if (e.status !== 422 || deneme === 3) throw new Error("Görseller yazılamadı: " + e.message); }
+      }
     }
   };
 
@@ -219,19 +239,42 @@
     });
     return out;
   }
+  const yuklenenler = new Map();
   const medyaOf = (a) => [a.icon, a.cover, a.video, a.videoPoster, ...(a.screenshots || [])].filter((v) => v && !String(v).startsWith("data:"));
-  async function siteHazir(urls, onStep, sinirMs = 5 * 60e3) {
-    const bas = Date.now(), kalan = new Set(urls);
-    while (kalan.size && Date.now() - bas < sinirMs) {
-      onStep(`Site güncelleniyor, görseller yayına giriyor… (${urls.length - kalan.size}/${urls.length})`);
-      await Promise.all([...kalan].map(async (u) => {
-        try { const r = await fetch(u + (u.includes("?") ? "&" : "?") + "um=" + Date.now(), { method: "HEAD", cache: "no-store" }); if (r.ok) kalan.delete(u); } catch (e) {}
-      }));
-      if (kalan.size) await new Promise((r) => setTimeout(r, 6000));
-    }
-    // 5 dk'da açılmayan olursa yine yayınlanır (dosyalar yüklendi, yeniden yüklemek kopya üretir); mağaza açılmayanı kendisi yeniden dener
-    if (kalan.size) { onStep(`${kalan.size} görsel henüz sitede değil; yine de yayınlanıyor…`); console.warn("Sitede henüz açılmayan:", [...kalan]); }
+  /* (2026-12-10, kullanıcı: "Bu şekil takılı kalıyor" - "Site güncelleniyor… (1/9)" bitmiyordu). KÖK SEBEP: bekleme, dosyaları
+     sitede (GitHub Pages) yoklayarak yapılıyordu. Site, henüz yayınlanmamış dosya için verdiği "bulunamadı" cevabını önbelleğinde
+     tuttuğundan dosyalar 17:14:55'te yayına girdiği hâlde yoklama hep eski cevabı görüyordu; üstelik bu yoklamanın kendisi o önbelleği
+     dolduruyordu. Artık siteye hiç sorulmaz: GitHub'ın kendi yayın kaydına (github-pages ortamı) bakılır; son yüklenen kaydı içeren
+     sürüm "başarılı" olunca hazırdır. Her istek 10 sn'de kesilir (takılı kalmaz); en fazla 4 dk beklenir, sonra yine yayınlanır. */
+  async function zamanAsimli(url, opt = {}, ms = 10000) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    try { return await fetch(url, Object.assign({}, opt, { signal: ac.signal })); } finally { clearTimeout(t); }
   }
+  async function siteHazir(sha, adet, onStep, sinirMs = 4 * 60e3) {
+    const { owner, name } = C.repo, api = `https://api.github.com/repos/${owner}/${name}`, bas = Date.now();
+    // Anahtarın "Deployments" izni olmayabilir: anahtarla olmazsa anahtarsız denenir (depo herkese açık)
+    const al = async (y) => {
+      let r = await zamanAsimli(api + y, { headers: GitHub.headers(), cache: "no-store" });
+      if (!r.ok) r = await zamanAsimli(api + y, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+      if (!r.ok) throw new Error(r.status); return r.json();
+    };
+    const icerir = new Map();
+    while (Date.now() - bas < sinirMs) {
+      const sn = Math.round((Date.now() - bas) / 1000);
+      onStep(`Site güncelleniyor, ${adet} yeni görsel yayına giriyor… ${sn ? sn + " sn" : ""}`);
+      try {
+        for (const d of await al("/deployments?environment=github-pages&per_page=4")) {
+          if (!icerir.has(d.sha)) icerir.set(d.sha, d.sha === sha || ["ahead", "identical"].includes((await al(`/compare/${sha}...${d.sha}`)).status));
+          if (!icerir.get(d.sha)) continue;
+          const st = await al(`/deployments/${d.id}/statuses?per_page=1`);
+          if (st[0] && st[0].state === "success") { onStep("Görseller yayında"); return true; }
+        }
+      } catch (e) {}
+      await new Promise((r) => setTimeout(r, 7000));
+    }
+    onStep("Site yavaş; yine de yayınlanıyor…"); return false;
+  }
+
   async function publish(db, prev, onStep = () => {}) {
     const out = JSON.parse(JSON.stringify(db));
     const jobs = [];
@@ -243,14 +286,21 @@
       a.screenshots.forEach((s, i) => add(() => s, (p) => (a.screenshots[i] = p), "shot" + (i + 1)));
     });
     if (jobs.length && !GitHub.token) throw new Error("Yeni görselleri yüklemek için Ayarlar'dan GitHub erişim anahtarını gir.");
-    let n = 0;
+    let n = 0; const paket = [];
     for (const j of jobs) {
-      n++; onStep(`Görsel yükleniyor ${n}/${jobs.length}`);
+      n++; onStep(`Görsel hazırlanıyor ${n}/${jobs.length}`);
       const ext = j.v.startsWith("data:image/png") ? "png" : j.v.startsWith("data:image/webp") ? "webp" : "jpg";
       const rnd = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      // Yayın yarıda kesilip yeniden basılırsa aynı görsel ikinci kez yüklenmez (bu oturumda yüklenenler hatırlanır)
+      const once = yuklenenler.get(j.v); if (once) { j.setter(once); continue; }
       const path = `${C.assetsDir}/${j.a.id}/${j.name}-${rnd}.${ext}`;
-      await GitHub.put(path, await b64FromBlob(await blobFromDataUrl(j.v)), `Görsel: ${j.a.name} (${j.name})`);
-      j.setter(path);
+      paket.push({ j, path, b64: await b64FromBlob(await blobFromDataUrl(j.v)) });
+    }
+    if (paket.length) {
+      onStep(`${paket.length} görsel yükleniyor…`);
+      const adlar = [...new Set(paket.map((x) => x.j.a.name))].join(", ");
+      await GitHub.putMany(paket.map((x) => ({ path: x.path, b64: x.b64 })), `Görsel: ${adlar} (${paket.length} dosya)`);
+      paket.forEach((x) => { yuklenenler.set(x.j.v, x.path); x.j.setter(x.path); });
     }
     // Her APK'nın GitHub'daki yüklenme zamanı: telefondaki kurulum bundan eskiyse "Güncelle" gösterilir
     onStep("APK bilgileri tazeleniyor…");
@@ -277,7 +327,7 @@
        önbellekte kalabiliyordu. Artık katalog, yeni eklenen her fotoğraf/video sitede gerçekten açılana kadar yayınlanmaz. */
     const eskiMedya = new Set(((prev && prev.apps) || []).flatMap(medyaOf).map(mediaUrl));
     const yeniMedya = [...new Set(out.apps.flatMap(medyaOf).map(mediaUrl))].filter((u) => u && !eskiMedya.has(u) && u.startsWith(C.rootUrl || C.siteUrl));
-    if (yeniMedya.length) await siteHazir(yeniMedya, onStep);
+    if (yeniMedya.length && GitHub.sonSha) await siteHazir(GitHub.sonSha, yeniMedya.length, onStep);
     const beta = {};
     out.apps.forEach((a) => { if (a.beta && !a.adminOnly) beta[a.id] = a.beta; });
     const strip = (a) => { const c = Object.assign({}, a); delete c.beta; return c; };
