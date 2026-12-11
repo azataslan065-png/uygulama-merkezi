@@ -574,8 +574,10 @@
   async function start() {
     skeleton();
     try {
-      // Mağaza sahibi (yönetici hesabıyla aynı tarayıcıda) mağazayı davetsiz görür; yalnızca yönetici uygulamaları da görünür
-      const owner = !FB.isAnon() && (await FB.get("owner").catch(() => null)) === FB.uid;
+      /* (2026-12-11) Mağazada "sahip modu" YOK (2026-11-28 kararı: mağazada yönetici girişi olmaz). Yönetici de mağazayı davet koduyla,
+         herkes gibi görür; yalnızca yönetici uygulamaları Ayarlar'daki yönetici davet koduna açıktır. İleri tarihli uygulama kimseye
+         indirilemez, "Yakında" işaretli değilse hiç görünmez. */
+      const owner = false;
       const inv = owner ? { code: "sahip", name: "", active: true, beta: true, owner: true } : await D.member.invite();
       if (!inv || inv.active !== true) { if (inv) localStorage.removeItem("um.invite"); return gate(inv ? "Davetin iptal edilmiş. Mağaza sahibinden yeni bir davet iste." : ""); }
       state.invite = inv;

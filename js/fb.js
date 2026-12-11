@@ -44,6 +44,18 @@
         this.auth = firebase.auth(); this.db = firebase.database();
         try { await this.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch {}
         this.user = await withTimeout(new Promise((res) => { const off = this.auth.onAuthStateChanged((u) => { off(); res(u); }); }), 15000, "Oturum açılamadı (zaman aşımı).");
+        /* (2026-12-11, kullanıcı: "link üzerinden açtığımızda ileri tarih için planlanan uygulamalar yükleniyor. Böyle açıkları kapat")
+           KÖK SEBEP: mağaza ile yönetim paneli aynı sitede; tarayıcıda panele e-postayla girilmişse mağaza da o YÖNETİCİ oturumunu
+           kullanıyordu → sunucu ve mağaza ziyaretçiyi sahip sayıp ileri tarihli/gizli/test uygulamalarını açıyordu. APK'daki mağaza panel
+           oturumunu görmediği için orada olmuyordu. Artık mağaza ve geliştirici sayfası (anon:true) yönetici oturumu bulursa ona hiç
+           dokunmadan AYRI bir Firebase örneğinde ("magaza") kendi anonim oturumunu açar; panel oturumu kapanmaz. */
+        if (anon && this.user && !this.user.isAnonymous) {
+          const app2 = firebase.apps.find((x) => x.name === "magaza") || firebase.initializeApp(C.firebase, "magaza");
+          try { app2.appCheck().activate(C.appCheckKey, true); } catch {}
+          this.auth = app2.auth(); this.db = app2.database();
+          try { await this.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch {}
+          this.user = await withTimeout(new Promise((res) => { const off = this.auth.onAuthStateChanged((u) => { off(); res(u); }); }), 15000, "Oturum açılamadı (zaman aşımı).");
+        }
         if (!this.user && anon) this.user = (await withTimeout(this.auth.signInAnonymously(), 15000, "Oturum açılamadı (zaman aşımı).")).user;
         this.auth.onAuthStateChanged((u) => (this.user = u));
         return this;
