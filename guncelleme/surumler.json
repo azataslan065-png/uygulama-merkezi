@@ -1,4 +1,14 @@
 {
-  "updatedAt": "2026-12-12T14:10:27.714Z",
-  "apps": {}
+  "updatedAt": "2026-12-13T12:34:20.211Z",
+  "apps": {
+    "admin-paneli": {
+      "name": "Admin paneli",
+      "version": "113",
+      "updated": "2026-12-13",
+      "paket": "com.azat.adminkok",
+      "apkMs": 1797165257000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-admin-paneli-1797165255861.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/admin-paneli"
+    }
+  }
 }
