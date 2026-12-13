@@ -204,6 +204,11 @@
     const out = {}, take = (k, v) => { const n = normBeta(v); if (n && n.webUrl) out[k] = n; };
     try {
       if (!inv || inv.owner || inv.beta === true) { const b = (await FB.get("beta")) || {}; Object.keys(b).forEach((k) => take(k, b[k])); return out; }
+      /* (2026-12-13, kullanıcı: "Bazı uygulamalar için neden test sürümü aktif edildiğinde mağazada görünmüyor?") KÖK SEBEP: sahip modu
+         kalkınca (2026-12-11) yönetici de mağazaya davet koduyla giriyor; yönetici davet kodunun test okuma izni yoktu, yalnızca Kişiler →
+         Test erişimi'nde seçili uygulamaların testi görünüyordu. Artık sunucu yönetici koduna bütün testleri okutur: önce tüm liste denenir
+         (yalnızca yönetici kodunda başarılı olur), olmazsa kişiye açılan testler tek tek okunur. */
+      try { const hepsi = await FB.get("beta"); if (hepsi) { Object.keys(hepsi).forEach((k) => take(k, hepsi[k])); return out; } } catch {}
       const ids = Object.keys(inv.test || {}).filter((k) => inv.test[k] === true);
       await Promise.all(ids.map(async (k) => { try { take(k, await FB.get("beta/" + k)); } catch {} }));
     } catch {}
