@@ -1,4 +1,14 @@
 {
-  "updatedAt": "2026-12-13T19:30:21.468Z",
-  "apps": {}
+  "updatedAt": "2026-12-13T19:31:59.919Z",
+  "apps": {
+    "saha-futbol": {
+      "name": "Saha Futbol",
+      "version": "1.0.0",
+      "updated": "2026-12-13",
+      "paket": "",
+      "apkMs": 1797178705000,
+      "url": "https://github.com/azataslan065-png/saha-futbol/releases/download/v1.0.0/SAHA-Futbol.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/saha-futbol"
+    }
+  }
 }
