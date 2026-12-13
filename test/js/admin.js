@@ -976,6 +976,10 @@
       if (F.hasBeta.checked && /\.apk(\?|#|$)/i.test(F.b_url.value.trim())) { F.b_url.classList.add("err"); return alertErr("Test sürümü site olmalı", "Test sürümü uygulama olarak kurulmaz; APK yerine test sitesinin adresini yaz."); }
       const sure = F.hasBeta.checked ? UI.testSureOku(f) : {};
       if (sure.hata) { F.t_bit.classList.add("err"); return alertErr("Test süresi", sure.hata); }
+      /* (2026-12-13, kullanıcı: "bütün akışı kontrol et") Test sayfası bu uygulamaya bağlı mı? Mağaza giriş anahtarını uygulamanın
+         kimliğiyle üretir; sayfadaki kapı (test-kapisi.js data-uygulama) bu kimliği tanımazsa test hep "Test sona erdi" der.
+         Admin paneli (admin-paneli) testi, yonetim-paneli'ne bağlı sayfaya yönlendirildiği için açılmıyordu. Kaydetmeden önce denetlenir. */
+      if (F.hasBeta.checked) { const k = await testKapisiDenetle(F.b_url.value.trim(), nid); if (k && !(await confirmDlg(k.baslik, k.metin, "Yine de kaydet"))) { F.b_url.classList.add("err"); return; } }
       const yz = UI.yayinZamanOku(f);
       if (yz.hata) { F.y_t.classList.add("err"); return alertErr("Yayın zamanı", yz.hata); }
       // çakışma uyarısı: test sürerken (ya da başlamadan) sürüm yayınlanacaksa
@@ -1007,6 +1011,17 @@
       if (!save(existing ? `${a.name} güncellendi` : `${a.name} eklendi`)) return;
       if (submitMode === "pub") await publishNow(); else location.hash = "#/uygulamalar";
     };
+  }
+
+  async function testKapisiDenetle(url, id) {
+    let html = "";
+    try { const u = /\/$/.test(url) ? url + "index.html" : url; const r = await fetch(u + (u.includes("?") ? "&" : "?") + "k=" + Date.now(), { cache: "no-store" }); if (!r.ok) return null; html = await r.text(); }
+    catch (e) { return null; }   // başka alan adı (CORS) ya da bağlantı yok: denetlenemez, engellenmez
+    const m = html.match(/test-kapisi\.js["'][^>]*data-uygulama=["']([^"']*)["']/i) || html.match(/data-uygulama=["']([^"']*)["'][^>]*test-kapisi\.js/i);
+    if (!m) return { baslik: "Test sayfasında erişim kapısı yok", metin: "Bu adresteki sayfada Uygulama Merkezi test kapısı (test-kapisi.js) bulunamadı. Bağlantıyı bilen herkes testi açabilir ve test kapatıldığında sayfa kapanmaz." };
+    const ids = m[1].split(/[\s,]+/).filter(Boolean);
+    if (ids.includes(id)) return null;
+    return { baslik: "Test sayfası başka uygulamaya bağlı", metin: `Bu sayfadaki test kapısı "${ids.join(", ")}" kimliğine bağlı, bu uygulamanın kimliği ise "${id}". Böyle kaydedilirse mağazadan girenler "Test sona erdi" görür. Sayfadaki satıra bu kimlik eklenmeli: data-uygulama="${ids.concat(id).join(" ")}"` };
   }
 
   /* ================== AYARLAR ================== */
