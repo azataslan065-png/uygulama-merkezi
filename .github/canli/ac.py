@@ -10,7 +10,7 @@ async def main():
     b=await p.chromium.launch()
     for ad,u in [("magaza","https://azataslan065-png.github.io/uygulama-merkezi/"),("yonetim","https://azataslan065-png.github.io/uygulama-merkezi/admin.html"),("test-magaza","https://azataslan065-png.github.io/uygulama-merkezi/test/")]:
       c=await b.new_context(viewport={"width":412,"height":880}); pg=await c.new_page(); L=[]
-      pg.on("pageerror", lambda e: L.append("JS: "+str(e)[:300]))
+      pg.on("pageerror", lambda e: L.append("JS: "+str(e)[:200]+" || YIĞIN: "+(getattr(e,"stack","") or "")[:500].replace("\n"," / ")))
       pg.on("console", lambda m: m.type in ("error","warning") and L.append(m.type+": "+m.text[:300]))
       pg.on("requestfailed", lambda r: L.append("istek başarısız: "+r.url[:140]+" "+str(r.failure)))
       pg.on("response", lambda r: r.status>=400 and L.append(f"HTTP {r.status}: {r.url[:140]}"))
@@ -18,6 +18,10 @@ async def main():
       except Exception as e: L.append("açılış: "+str(e)[:200])
       await pg.wait_for_timeout(15000)
       t=(await pg.evaluate("document.body?document.body.innerText:''"))[:300].replace("\n"," | ")
+      ek=await pg.evaluate("""async()=>{const o={};o.UM_CONFIG=typeof window.UM_CONFIG;o.betikler=[...document.scripts].map(s=>s.src||('satır içi:'+s.textContent.slice(0,60))).slice(0,14);
+        for(const f of ['js/config.js','js/fb.js']){try{const r=await fetch(f+'?x='+Date.now(),{cache:'no-store'});const t=await r.text();o[f]=r.status+' '+r.headers.get('content-type')+' '+t.length+'b: '+t.slice(0,140)}catch(e){o[f]='HATA '+e}}
+        try{o.sw=(await navigator.serviceWorker.getRegistrations()).length}catch(e){};return o}""")
+      for k,v in ek.items(): print("  >",k,":",v)
       print("\n=====",ad,"\nMETİN:",t); [print("  ",x) for x in L[:25]]
       await pg.screenshot(path=f"canli_{ad}.png"); await c.close()
     await b.close()
