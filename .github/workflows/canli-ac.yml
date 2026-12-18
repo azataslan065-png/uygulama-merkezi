@@ -1,0 +1,18 @@
+# Canlı site teşhisi: mağaza ve yönetim panelini gerçek tarayıcıda açar, hataları "canli-rapor" dalına yazar. Yalnızca okur.
+name: Canli ac
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/canli-ac.yml, .github/canli/**]
+permissions:
+  contents: write
+jobs:
+  ac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+      - run: cd .github/canli && python ac.py 2>&1 | tee rapor.txt
+      - name: Rapor
+        run: |
+          cd .github/canli && git init -q r && cp rapor.txt canli_*.png r/ && cd r && git checkout -q -b canli-rapor && git add . && git -c user.name=r -c user.email=r@r commit -qm rapor && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" canli-rapor
