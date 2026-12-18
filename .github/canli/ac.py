@@ -20,7 +20,11 @@ async def main():
       t=(await pg.evaluate("document.body?document.body.innerText:''"))[:300].replace("\n"," | ")
       ek=await pg.evaluate("""async()=>{const o={};o.UM_CONFIG=typeof window.UM_CONFIG;o.betikler=[...document.scripts].map(s=>s.src||('satır içi:'+s.textContent.slice(0,60))).slice(0,14);
         for(const f of ['js/config.js','js/fb.js']){try{const r=await fetch(f+'?x='+Date.now(),{cache:'no-store'});const t=await r.text();o[f]=r.status+' '+r.headers.get('content-type')+' '+t.length+'b: '+t.slice(0,140)}catch(e){o[f]='HATA '+e}}
-        try{o.sw=(await navigator.serviceWorker.getRegistrations()).length}catch(e){};return o}""")
+        try{o.sw=(await navigator.serviceWorker.getRegistrations()).length}catch(e){};
+        try{o.fb_uid=window.FB&&FB.uid; o.fb_anon=window.FB&&FB.user&&FB.user.isAnonymous; o.fb_mock=window.FB&&FB.mock}catch(e){o.fb='HATA '+e}
+        try{const r=await Promise.race([FB.get('testAcik').then(v=>'okundu '+JSON.stringify(v).slice(0,60),e=>'HATA '+(e.code||'')+' '+e.message), new Promise(r=>setTimeout(()=>r('ZAMAN AŞIMI 15sn'),15000))]); o.db_testAcik=r}catch(e){o.db='HATA '+e}
+        try{const r=await Promise.race([FB.get('catalog').then(v=>'okundu',e=>'HATA '+(e.code||'')+' '+e.message), new Promise(r=>setTimeout(()=>r('ZAMAN AŞIMI 15sn'),15000))]); o.db_catalog=r}catch(e){o.db2='HATA '+e}
+        return o}""")
       for k,v in ek.items(): print("  >",k,":",v)
       print("\n=====",ad,"\nMETİN:",t); [print("  ",x) for x in L[:25]]
       await pg.screenshot(path=f"canli_{ad}.png"); await c.close()
