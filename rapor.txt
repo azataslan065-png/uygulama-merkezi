@@ -1,0 +1,74 @@
+REST /um/testAcik.json 200 {"admin-paneli":true,"saha":true}
+REST /.json?shallow=true 401 {   "error" : "Permission denied" } 
+REST /um/catalog.json 401 {   "error" : "Permission denied" } 
+  > UM_CONFIG : object
+  > betikler : ['https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/recaptcha__en.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check-compat.js', 'https://www.google.com/recaptcha/api.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/config.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/qrcode.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/ui.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/fb.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/data.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/store.js']
+  > js/config.js : 200 application/javascript; charset=utf-8 1451b: /* Uygulama Merkezi — yapılandırma
+ * Katalog, davetler, yorumlar, hata bildirimleri ve istatistikler Firebase Realtime Database'de
+ * (supe
+  > js/fb.js : 200 application/javascript; charset=utf-8 10509b: /* Uygulama Merkezi — Firebase bağlantısı
+ * Firebase SDK'sı (compat 10.12.0) gerektiğinde yüklenir. Arayüz kodu yalnızca bu küçük API'yi ku
+  > sw : 1
+  > fb_uid : 5AbSIsd052ZDSLxR5hK4Agn6D4y1
+  > fb_anon : True
+  > fb_mock : False
+  > db_testAcik : okundu {"admin-paneli":true,"saha":true}
+  > db_catalog : HATA denied Bu işlem için yetkin yok.
+
+===== magaza 
+METİN: Bu mağaza özeldir |  | Uygulamaları görmek için sana gönderilen davet bağlantısını aç ya da davet kodunu gir. |  |   | Giriş
+   error: requestStorageAccess: Permission denied.
+   HTTP 403: https://content-firebaseappcheck.googleapis.com/v1/projects/superlig-208e3/apps/1:879221404148:web:daae84d7187311400209a1:exchangeRecaptchaV
+   error: Failed to load resource: the server responded with a status of 403 ()
+   warning: [2026-12-18T13:06:39.072Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:06:39.072Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:06:39.072Z]  @firebase/auth: Auth (10.12.0): Error while retrieving App Check token: FirebaseError: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:06:39.554Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:06:39.555Z]  @firebase/auth: Auth (10.12.0): Error while retrieving App Check token: FirebaseError: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:06:39.679Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 23h:59m:59s (appCheck/throttled).
+  > UM_CONFIG : object
+  > betikler : ['https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/recaptcha__en.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check-compat.js', 'https://www.google.com/recaptcha/api.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/config.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/qrcode.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/ui.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/fb.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/data.js', 'https://azataslan065-png.github.io/uygulama-merkezi/js/admin.js']
+  > js/config.js : 200 application/javascript; charset=utf-8 1451b: /* Uygulama Merkezi — yapılandırma
+ * Katalog, davetler, yorumlar, hata bildirimleri ve istatistikler Firebase Realtime Database'de
+ * (supe
+  > js/fb.js : 200 application/javascript; charset=utf-8 10509b: /* Uygulama Merkezi — Firebase bağlantısı
+ * Firebase SDK'sı (compat 10.12.0) gerektiğinde yüklenir. Arayüz kodu yalnızca bu küçük API'yi ku
+  > sw : 0
+  > fb_uid : None
+  > fb_anon : None
+  > fb_mock : False
+  > db_testAcik : okundu {"admin-paneli":true,"saha":true}
+  > db_catalog : HATA denied Bu işlem için yetkin yok.
+
+===== yonetim 
+METİN: Yönetici girişi |  | SAHA yönetici hesabınla (e-posta ve şifre) giriş yap. |  | E-posta | Şifre | Giriş yap Şifremi unuttum
+   error: requestStorageAccess: Permission denied.
+   HTTP 403: https://content-firebaseappcheck.googleapis.com/v1/projects/superlig-208e3/apps/1:879221404148:web:daae84d7187311400209a1:exchangeRecaptchaV
+   error: Failed to load resource: the server responded with a status of 403 ()
+   warning: [2026-12-18T13:06:54.270Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:07:08.488Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 23h:59m:46s (appCheck/throttled).
+  > UM_CONFIG : object
+  > betikler : ['https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/recaptcha__en.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js', 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check-compat.js', 'https://www.google.com/recaptcha/api.js', 'https://azataslan065-png.github.io/uygulama-merkezi/test/js/config.js', 'https://azataslan065-png.github.io/uygulama-merkezi/test/js/qrcode.js', 'https://azataslan065-png.github.io/uygulama-merkezi/test/js/ui.js', 'https://azataslan065-png.github.io/uygulama-merkezi/test/js/fb.js', 'https://azataslan065-png.github.io/uygulama-merkezi/test/js/data.js', 'https://azataslan065-png.github.io/uygulama-merkezi/test/js/store.js']
+  > js/config.js : 200 application/javascript; charset=utf-8 1624b: /* Uygulama Merkezi — yapılandırma
+ * Katalog, davetler, yorumlar, hata bildirimleri ve istatistikler Firebase Realtime Database'de
+ * (supe
+  > js/fb.js : 200 application/javascript; charset=utf-8 10509b: /* Uygulama Merkezi — Firebase bağlantısı
+ * Firebase SDK'sı (compat 10.12.0) gerektiğinde yüklenir. Arayüz kodu yalnızca bu küçük API'yi ku
+  > sw : 0
+  > fb_uid : HHRlioBW4cdzLnoNQYXnKCPz4Hy1
+  > fb_anon : True
+  > fb_mock : False
+  > db_testAcik : okundu {"saha-futbol":true}
+  > db_catalog : HATA denied Bu işlem için yetkin yok.
+
+===== test-magaza 
+METİN: TEST SÜRÜMÜ | Bu mağaza özeldir |  | Uygulamaları görmek için sana gönderilen davet bağlantısını aç ya da davet kodunu gir. |  |   | Giriş
+   error: requestStorageAccess: Permission denied.
+   HTTP 403: https://content-firebaseappcheck.googleapis.com/v1/projects/superlig-208e3/apps/1:879221404148:web:daae84d7187311400209a1:exchangeRecaptchaV
+   error: Failed to load resource: the server responded with a status of 403 ()
+   warning: [2026-12-18T13:07:10.191Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:07:10.191Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:07:10.191Z]  @firebase/auth: Auth (10.12.0): Error while retrieving App Check token: FirebaseError: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:07:10.612Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:07:10.612Z]  @firebase/auth: Auth (10.12.0): Error while retrieving App Check token: FirebaseError: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 01d:00m:00s (appCheck/throttled).
+   warning: [2026-12-18T13:07:10.734Z]  @firebase/app-check: AppCheck: Requests throttled due to 403 error. Attempts allowed again after 23h:59m:59s (appCheck/throttled).
