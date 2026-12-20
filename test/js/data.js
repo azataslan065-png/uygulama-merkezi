@@ -434,24 +434,38 @@
     if (v.length) { onb[key] = { t: Date.now(), v }; LS.set("um.pkgs3", onb); }
     return v;
   }
-  /* (2026-12-20, kullanıcı: "Yeni bir uygulama yüklenirken uygulama kapak fotoğrafı GitHub'dan alınsın") Depoda kapak görseli aranır:
-     adı kapak / cover / banner / feature graphic / tanıtım olan png-jpg-webp; köke en yakın olan seçilir. Bulunursa Blob döner. */
-  async function kapakBul(owner, repo) {
-    const tum = await repoTree(owner, repo), resim = /\.(png|jpe?g|webp)$/i, varlik = /(^|\/)(varlik\w*|assets?|textures?|karakter|models?|sprites?|addons|android|ios)\//i;
-    const sira = (a, b) => a.split("/").length - b.split("/").length || a.length - b.length;
-    // 1. aşama: adı kapak/cover/banner/feature graphic/tanıtım olan görsel; 2. aşama: giriş/açılış/ana ekran/ekran görüntüsü adlı YATAY görsel
-    const k1 = tum.filter((p) => resim.test(p) && /(kapak|cover|banner|feature[-_ ]?graphic|featuregraphic|tanitim|tanıtım)[^/]*$/i.test(p)).sort(sira);
-    const k2 = tum.filter((p) => resim.test(p) && !varlik.test(p) && /(giris|giriş|acilis|açılış|ana[-_ ]?ekran|baslangic|başlangıç|screenshot|ekran[-_ ]?goruntusu)[^/]*$/i.test(p)).sort(sira);
-    const al = async (y, yatayMi) => {
+  /* (2026-12-20, kullanıcı: "Yeni bir uygulama yüklenirken uygulama [ikonu] GitHub'dan alınsın" - önce "kapak" yazmış, "İkon demek
+     istedim" diye düzeltti). Depodaki uygulama ikonu sırayla aranır:
+     1. Godot: project.godot içindeki config/icon (ör. oyun/ikon.png)
+     2. Android: res/mipmap-xxxhdpi → xxhdpi → xhdpi içindeki ic_launcher(.png/.webp) (yalnızca ön plan katmanı olan *_foreground hariç)
+     3. Adı icon / ikon / logo olan KARE görsel (oyun içi doku/model klasörleri hariç; en büyüğü)
+     Bulunursa Blob döner; yönetim formu bunu kareye kırpıp 256×256 PNG yapar. */
+  async function ikonBul(owner, repo) {
+    const tum = await repoTree(owner, repo), resim = /\.(png|webp|jpe?g)$/i, varlik = /(^|\/)(varlik\w*|assets?|textures?|karakter|models?|sprites?|addons|node_modules)\//i;
+    const al = async (y, kare) => {
       const r = await fetch(ham(owner, repo, y), { cache: "no-store" }).catch(() => null); if (!r || !r.ok) return null;
-      const b = await r.blob(); if (b.size < 2000) return null;
-      if (yatayMi) { try { const im = await createImageBitmap(b); const ok = im.width >= im.height * 1.4; im.close && im.close(); if (!ok) return null; } catch { return null; } }
-      return { blob: b, yol: y };
+      const b = await r.blob(); if (b.size < 500) return null;
+      let en = 0; try { const im = await createImageBitmap(b); en = Math.min(im.width, im.height); const ok = !kare || Math.abs(im.width - im.height) <= Math.max(im.width, im.height) * 0.1; im.close && im.close(); if (!ok || en < 48) return null; } catch { return null; }
+      return { blob: b, yol: y, en };
     };
-    for (const y of k1.slice(0, 3)) { const x = await al(y, false); if (x) return x; }
-    for (const y of k2.slice(0, 4)) { const x = await al(y, true); if (x) return x; }
-    return null;
+    // 1. Godot
+    for (const pg of tum.filter((p) => /(^|\/)project\.godot$/.test(p)).slice(0, 2)) {
+      const r = await fetch(ham(owner, repo, pg), { cache: "no-store" }).catch(() => null); if (!r || !r.ok) continue;
+      const m = (await r.text()).match(/config\/icon\s*=\s*"res:\/\/([^"]+)"/); if (!m) continue;
+      const kok = pg.includes("/") ? pg.slice(0, pg.lastIndexOf("/") + 1) : "", x = await al(kok + m[1], false); if (x) return x;
+    }
+    // 2. Android
+    for (const d of ["xxxhdpi", "xxhdpi", "xhdpi", "hdpi"]) {
+      const l = tum.filter((p) => new RegExp(`res\\/mipmap-${d}\\/ic_launcher(_round)?\\.(png|webp)$`).test(p) && !/\/test\//i.test(p)).sort((a, b) => a.length - b.length);
+      for (const y of l.slice(0, 2)) { const x = await al(y, false); if (x) return x; }
+    }
+    // 3. icon / ikon / logo adlı kare görsel
+    const l3 = tum.filter((p) => resim.test(p) && !varlik.test(p) && /(^|\/)[^/]*(icon|ikon|logo)[^/]*$/i.test(p) && !/foreground|background|favicon/i.test(p))
+      .sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length).slice(0, 5);
+    let en = null; for (const y of l3) { const x = await al(y, true); if (x && (!en || x.en > en.en)) en = x; }
+    return en;
   }
+
 
 
   /* APK dosya adına göre doğru paket: "...Test.apk" / "apk-test" → test soneki taşıyan kimlik; değilse soneksiz kimlik */
@@ -670,5 +684,5 @@
     setInboxSeen(t) { LS.set("um.inboxSeen", t); }
   };
 
-  window.UMData = { kapakBul, toDraft, betaDurum, applyDue, nextEdge, REL, rootRelease, rootApks, testRelease, testSite, isTestUrl, pin, isPinned, pickPackage, loadDevApps, dev, pkgsOf, loadOzel, guessPackage, uploadVideo, packagesOf, normalize, normApp, normBeta, linkOf, loadCatalog, loadBeta, draft, publish, changes, GitHub, releases, versionFrom, notesFrom, parseRepo, releaseStats, parseRelease, member, user, LS, arr };
+  window.UMData = { ikonBul, toDraft, betaDurum, applyDue, nextEdge, REL, rootRelease, rootApks, testRelease, testSite, isTestUrl, pin, isPinned, pickPackage, loadDevApps, dev, pkgsOf, loadOzel, guessPackage, uploadVideo, packagesOf, normalize, normApp, normBeta, linkOf, loadCatalog, loadBeta, draft, publish, changes, GitHub, releases, versionFrom, notesFrom, parseRepo, releaseStats, parseRelease, member, user, LS, arr };
 })();
