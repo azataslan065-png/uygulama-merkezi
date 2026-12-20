@@ -400,15 +400,60 @@
     return { owner: p.owner, repo: p.repo, description: info.description || "", homepage: info.homepage || "", pages: info.has_pages ? `https://${p.owner}.github.io/${p.repo}/` : "", releases: rels };
   }
   // Depodaki android/app/build.gradle'dan paket adı(ları) (applicationId)
-  async function packagesOf(owner, repo) {
-    try { const r = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/HEAD/android/app/build.gradle`, { cache: "no-store" }); if (!r.ok) return [];
-      /* (2026-11-28) KÖK SEBEP ("cihazda yüklü ama Yükle görünüyor"): test çeşitleri (flavor) "applicationIdSuffix '.test'" ile ayrı paket
-         olur (Skorbord Test = com.azat.skorbord.test). Yalnızca applicationId okunduğu için test APK'sına kök paketi yazılıyor, mağaza
-         telefonda o paketi bulamayıp "Yükle" gösteriyordu. Şimdi her kimliğin sonek eklenmiş hâli de aday sayılır. */
-      const t = await r.text(), ids = [...t.matchAll(/applicationId\s*[=(]?\s*['"]([\w.]+)['"]/g)].map((m) => m[1]);
-      const ek = [...t.matchAll(/applicationIdSuffix\s*[=(]?\s*['"]([\w.]+)['"]/g)].map((m) => m[1]);
-      return [...new Set(ids.concat(...ids.map((i) => ek.map((e) => i + e))))]; } catch { return []; }
+  /* (2026-12-20, kullanıcı: "Uygulama yüklü ama buton böyle görünüyor" - Saha Futbol'da "Yükle") KÖK SEBEP: paket adı yalnızca
+     android/app/build.gradle'dan okunuyordu; Saha Futbol Godot ile yapıldığından adı oyun/export_presets.cfg'de
+     (package/unique_name="com.azat.sahafutbol"). Paket adı boş kalınca mağaza telefondaki kurulu uygulamayı göremiyordu.
+     Artık önce eski yol denenir, olmazsa deponun dosya listesinden export_presets.cfg ve başka klasördeki build.gradle(.kts) okunur.
+     Sonuç cihazda 12 saat saklanır (mağaza her açılışta GitHub'a sormaz). */
+  async function repoTree(owner, repo) {
+    const u = `https://api.github.com/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`;
+    let r = await fetch(u, { headers: GitHub.headers() }).catch(() => null);
+    if (!r || !r.ok) r = await fetch(u).catch(() => null);
+    if (!r || !r.ok) return [];
+    const j = await r.json(); return (j.tree || []).filter((x) => x.type === "blob").map((x) => x.path).filter((p) => !/(^|\/)(node_modules|\.git|build|\.godot)\//.test(p));
   }
+  const ham = (owner, repo, yol) => `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/${yol.split("/").map(encodeURIComponent).join("/")}`;
+  function paketAyikla(t) {
+    const ids = [...t.matchAll(/applicationId\s*[=(]?\s*['"]([\w.]+)['"]/g), ...t.matchAll(/package\/unique_name\s*=\s*"([\w.]+)"/g)].map((m) => m[1]);
+    const ek = [...t.matchAll(/applicationIdSuffix\s*[=(]?\s*['"]([\w.]+)['"]/g)].map((m) => m[1]);
+    return ids.concat(...ids.map((i) => ek.map((e) => i + e)));
+  }
+  async function packagesOf(owner, repo) {
+    const key = owner + "/" + repo, onb = LS.get("um.pkgs3", {});
+    if (onb[key] && Date.now() - onb[key].t < 12 * 3600e3) return onb[key].v;
+    let v = [];
+    try {
+      const r = await fetch(ham(owner, repo, "android/app/build.gradle"), { cache: "no-store" });
+      if (r.ok) v = paketAyikla(await r.text());
+      if (!v.length) {
+        const yollar = (await repoTree(owner, repo)).filter((p) => /(^|\/)export_presets\.cfg$/.test(p) || /(^|\/)app\/build\.gradle(\.kts)?$/.test(p)).slice(0, 4);
+        for (const y of yollar) { const q = await fetch(ham(owner, repo, y), { cache: "no-store" }).catch(() => null); if (q && q.ok) v = v.concat(paketAyikla(await q.text())); }
+      }
+    } catch {}
+    v = [...new Set(v)];
+    if (v.length) { onb[key] = { t: Date.now(), v }; LS.set("um.pkgs3", onb); }
+    return v;
+  }
+  /* (2026-12-20, kullanıcı: "Yeni bir uygulama yüklenirken uygulama kapak fotoğrafı GitHub'dan alınsın") Depoda kapak görseli aranır:
+     adı kapak / cover / banner / feature graphic / tanıtım olan png-jpg-webp; köke en yakın olan seçilir. Bulunursa Blob döner. */
+  async function kapakBul(owner, repo) {
+    const tum = await repoTree(owner, repo), resim = /\.(png|jpe?g|webp)$/i, varlik = /(^|\/)(varlik\w*|assets?|textures?|karakter|models?|sprites?|addons|android|ios)\//i;
+    const sira = (a, b) => a.split("/").length - b.split("/").length || a.length - b.length;
+    // 1. aşama: adı kapak/cover/banner/feature graphic/tanıtım olan görsel; 2. aşama: giriş/açılış/ana ekran/ekran görüntüsü adlı YATAY görsel
+    const k1 = tum.filter((p) => resim.test(p) && /(kapak|cover|banner|feature[-_ ]?graphic|featuregraphic|tanitim|tanıtım)[^/]*$/i.test(p)).sort(sira);
+    const k2 = tum.filter((p) => resim.test(p) && !varlik.test(p) && /(giris|giriş|acilis|açılış|ana[-_ ]?ekran|baslangic|başlangıç|screenshot|ekran[-_ ]?goruntusu)[^/]*$/i.test(p)).sort(sira);
+    const al = async (y, yatayMi) => {
+      const r = await fetch(ham(owner, repo, y), { cache: "no-store" }).catch(() => null); if (!r || !r.ok) return null;
+      const b = await r.blob(); if (b.size < 2000) return null;
+      if (yatayMi) { try { const im = await createImageBitmap(b); const ok = im.width >= im.height * 1.4; im.close && im.close(); if (!ok) return null; } catch { return null; } }
+      return { blob: b, yol: y };
+    };
+    for (const y of k1.slice(0, 3)) { const x = await al(y, false); if (x) return x; }
+    for (const y of k2.slice(0, 4)) { const x = await al(y, true); if (x) return x; }
+    return null;
+  }
+
+
   /* APK dosya adına göre doğru paket: "...Test.apk" / "apk-test" → test soneki taşıyan kimlik; değilse soneksiz kimlik */
   function pickPackage(cands, apkUrl) {
     if (cands.length <= 1) return cands[0] || "";
@@ -625,5 +670,5 @@
     setInboxSeen(t) { LS.set("um.inboxSeen", t); }
   };
 
-  window.UMData = { toDraft, betaDurum, applyDue, nextEdge, REL, rootRelease, rootApks, testRelease, testSite, isTestUrl, pin, isPinned, pickPackage, loadDevApps, dev, pkgsOf, loadOzel, guessPackage, uploadVideo, packagesOf, normalize, normApp, normBeta, linkOf, loadCatalog, loadBeta, draft, publish, changes, GitHub, releases, versionFrom, notesFrom, parseRepo, releaseStats, parseRelease, member, user, LS, arr };
+  window.UMData = { kapakBul, toDraft, betaDurum, applyDue, nextEdge, REL, rootRelease, rootApks, testRelease, testSite, isTestUrl, pin, isPinned, pickPackage, loadDevApps, dev, pkgsOf, loadOzel, guessPackage, uploadVideo, packagesOf, normalize, normApp, normBeta, linkOf, loadCatalog, loadBeta, draft, publish, changes, GitHub, releases, versionFrom, notesFrom, parseRepo, releaseStats, parseRelease, member, user, LS, arr };
 })();
