@@ -1,6 +1,51 @@
 {
-  "updatedAt": "2026-12-13T19:20:22.082Z",
+  "updatedAt": "2026-12-20T01:58:21.836Z",
   "apps": {
+    "saha-futbol": {
+      "name": "Saha Futbol",
+      "version": "1.0.0",
+      "updated": "2026-12-13",
+      "paket": "",
+      "apkMs": 1797178705000,
+      "url": "https://github.com/azataslan065-png/saha-futbol/releases/download/v1.0.0/SAHA-Futbol.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/saha-futbol"
+    },
+    "kumbara-bank": {
+      "name": "Kumbara Bank",
+      "version": "1.0.0",
+      "updated": "2026-12-11",
+      "paket": "com.azat.kumbarabank",
+      "apkMs": 1797011689000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumbara-bank-1797011688295.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumbara-bank"
+    },
+    "kumbara": {
+      "name": "Kumbara",
+      "version": "1.0.0",
+      "updated": "2026-12-11",
+      "paket": "com.azat.kumbara",
+      "apkMs": 1797011002000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumbara-1797011001450.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumbara"
+    },
+    "kumanda": {
+      "name": "Kumanda",
+      "version": "1.0.0",
+      "updated": "2026-12-11",
+      "paket": "com.azat.kumanda",
+      "apkMs": 1797009808000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumanda-1797009805942.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumanda"
+    },
+    "cizim-atolyesi": {
+      "name": "Çizim Atölyesi",
+      "version": "1.0.0",
+      "updated": "2026-12-16",
+      "paket": "com.azat.cizim",
+      "apkMs": 1796824803000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-cizim-atolyesi-1796824802255.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/cizim-atolyesi"
+    },
     "admin-paneli": {
       "name": "Admin paneli",
       "version": "113",
