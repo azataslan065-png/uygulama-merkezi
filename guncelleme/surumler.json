@@ -1,6 +1,24 @@
 {
-  "updatedAt": "2026-12-20T02:13:26.658Z",
+  "updatedAt": "2026-12-20T16:24:35.351Z",
   "apps": {
+    "izleme-listem": {
+      "name": "İzleme Listem",
+      "version": "15",
+      "updated": "2026-12-20",
+      "paket": "com.azat.izlemelistem",
+      "apkMs": 1797783869154,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-izleme-listem-1797783869154.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/izleme-listem"
+    },
+    "skorbord": {
+      "name": "Skorbord",
+      "version": "1.0.0",
+      "updated": "2026-12-11",
+      "paket": "com.azat.skorbord",
+      "apkMs": 1797012753000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-skorbord-1797012751815.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/skorbord"
+    },
     "kumbara-bank": {
       "name": "Kumbara Bank",
       "version": "1.0.0",
