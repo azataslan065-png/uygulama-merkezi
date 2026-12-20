@@ -936,6 +936,9 @@
       const best = D.pickPackage(pk, apk.url);
       if (best) F.paket.value = best;
       else if (pk.length > 1 && !F.paket.value) toast("Bu depoda birden fazla uygulama var; paket adını elle yaz (" + pk.join(", ") + ")", "warn", 6000);
+      // (2026-12-20) Kapak boşsa depodaki kapak görseli alınır (kapak/cover/banner/feature graphic adlı png-jpg-webp)
+      let kapakNot = "";
+      if (!a.cover) { const k = await D.kapakBul(info.owner, info.repo).catch(() => null); if (k) { try { a.cover = await readImage(k.blob, { maxW: 1200, maxH: 600, q: .8 }); $("#pv-cover").innerHTML = `<img src="${a.cover}">`; kapakNot = "\nKapak görseli depodan alındı (" + k.yol + ")."; } catch (e) {} } else kapakNot = "\nDepoda kapak görseli bulunamadı (adı kapak, cover ya da banner olan bir görsel eklenebilir)."; }
       const notes = D.notesFrom(rel.body); if (notes.length) F.whatsNew.value = notes.join("\n");
       // eski sürümler (aynı adlı APK'yı içeren önceki sürümler) → geçmiş
       // test sürümü varsa: mağazaya APK olarak girmez, test sitesi "test sürümü" olarak bağlanır
@@ -945,7 +948,7 @@
       let added = 0;
       olds.forEach(({ r, x }) => { const v = D.versionFrom(r); if (a.changelog.some((c) => c.version === v)) { const c = a.changelog.find((c) => c.version === v); if (!c.url) { c.url = x.url; added++; } return; } a.changelog.push({ version: v, date: r.date, notes: D.notesFrom(r.body).slice(0, 6), url: x.url }); added++; });
       a.changelog.sort((x, y) => (y.date || "").localeCompare(x.date || "")); drawCl();
-      dialog({ title: "Dolduruldu", message: `v${F.version.value} · ${fmtSize(apk.size)} · ${fmtNum(apk.downloads)} indirme.${added ? `\n${added} eski sürüm geçmişe eklendi.` : rel.tag === "apk" || olds.length === 0 ? "\nBu depo her sürümde aynı dosyanın üzerine yazıyor; eski sürümler GitHub'da saklanmıyor." : ""}\nKontrol edip kaydet.`, type: "ok" });
+      dialog({ title: "Dolduruldu", message: `v${F.version.value} · ${fmtSize(apk.size)} · ${fmtNum(apk.downloads)} indirme.${added ? `\n${added} eski sürüm geçmişe eklendi.` : rel.tag === "apk" || olds.length === 0 ? "\nBu depo her sürümde aynı dosyanın üzerine yazıyor; eski sürümler GitHub'da saklanmıyor." : ""}\n${kapakNot}\nKontrol edip kaydet.`, type: "ok" });
     };
     const pr = $("#promote"); if (pr) pr.onclick = async () => {
       if (!(await confirmDlg("Test sürümü herkese yayınlansın mı?", `v${F.b_version.value} ana sürüm olur, test sürümü kapanır. Kaydedip yayınlaman gerekir.`, "Aktar"))) return;
