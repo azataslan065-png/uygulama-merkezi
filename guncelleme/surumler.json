@@ -1,6 +1,15 @@
 {
-  "updatedAt": "2026-12-20T16:29:54.374Z",
+  "updatedAt": "2026-12-22T23:14:32.694Z",
   "apps": {
+    "model-uretme": {
+      "name": "Model Üretme",
+      "version": "2",
+      "updated": "2026-12-22",
+      "paket": "com.azat.modeluretme",
+      "apkMs": 1797981264432,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-model-uretme-1797981264432.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/model-uretme"
+    },
     "skorbord": {
       "name": "Skorbord",
       "version": "1.0.0",
@@ -36,6 +45,24 @@
       "apkMs": 1797009808000,
       "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumanda-1797009805942.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumanda"
+    },
+    "uyanan-savasci": {
+      "name": "Uyanan Savasçı",
+      "version": "1.0.0",
+      "updated": "2026-12-11",
+      "paket": "com.azat.uyanansavasci",
+      "apkMs": 1797008550000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-uyanan-savasci-1797008548942.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/uyanan-savasci"
+    },
+    "haykir": {
+      "name": "Haykır",
+      "version": "1.0.0",
+      "updated": "2026-12-11",
+      "paket": "com.azat.haykir",
+      "apkMs": 1797002896000,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-haykir-1797002895275.apk",
+      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/haykir"
     },
     "cizim-atolyesi": {
       "name": "Çizim Atölyesi",
