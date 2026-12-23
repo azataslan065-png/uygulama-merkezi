@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-22T23:14:32.694Z",
+  "updatedAt": "2026-12-23T02:36:08.080Z",
   "apps": {
     "model-uretme": {
       "name": "Model Üretme",
       "version": "2",
       "updated": "2026-12-22",
       "paket": "com.azat.modeluretme",
-      "apkMs": 1797981264432,
+      "apkMs": 1797981266000,
       "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-model-uretme-1797981264432.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/model-uretme"
     },
@@ -40,10 +40,10 @@
     "kumanda": {
       "name": "Kumanda",
       "version": "1.0.0",
-      "updated": "2026-12-11",
+      "updated": "2026-12-23",
       "paket": "com.azat.kumanda",
-      "apkMs": 1797009808000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumanda-1797009805942.apk",
+      "apkMs": 1797993359450,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-kumanda-1797993359450.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/kumanda"
     },
     "uyanan-savasci": {
