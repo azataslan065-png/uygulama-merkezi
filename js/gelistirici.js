@@ -7,7 +7,7 @@
  */
 (function () {
   "use strict";
-  const { $, $$, html, raw, I, toast, alertErr, loading, appIcon, readImage, slug, ago, esc, fmtSize } = UI;
+  const { $, $$, html, raw, I, toast, alertErr, confirmDlg, loading, appIcon, readImage, slug, ago, esc, fmtSize } = UI;
   const D = UMData, view = $("#view");
   const PH = /^yukleniyor:/;
   const MAX_VIDEO = 50 * 1048576, MAX_APK = 100 * 1048576;
@@ -194,6 +194,9 @@
       const sure = F.hasBeta.checked ? UI.testSureOku(f) : {};
       if (sure.hata) return alertErr("Test süresi", sure.hata);
       if (F.hasBeta.checked && (!F.b_version.value.trim() || !/^https:\/\/\S+$/i.test(F.b_url.value.trim()))) return alertErr("Test sürümü eksik", "Test sürümü için sürüm numarası ve https:// ile başlayan test sitesi adresi gerekli.");
+      /* (2026-12-26, kullanıcı: "İkisini de uygula") Test sayfasının kapısı bu uygulamanın test kimliğine bağlı mı? Değilse mağazadan
+         girenler "Test sona erdi" görür; kaydetmeden önce uyarılır (doğru satır yukarıdaki kutuda yazıyor). */
+      if (F.hasBeta.checked) { const k = await D.testKapisiDenetle(F.b_url.value.trim(), testId(nid)); if (k && !(await confirmDlg(k.baslik, k.metin, "Yine de kaydet"))) { F.b_url.classList.add("err"); return; } }
       const yz = UI.yayinZamanOku(f);
       if (yz.hata) return alertErr("Yayın zamanı", yz.hata);
       // dosya kimlikleri önceden belirlenir: kayıt "yukleniyor:<kimlik>" yer tutucularıyla yazılır, dosyalar sonra gönderilir

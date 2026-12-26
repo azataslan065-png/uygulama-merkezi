@@ -26,6 +26,12 @@
      KÖK SEBEP: sayfa tek kimliğe bağlıydı; mağaza admin-paneli için anahtar üretiyor, kapı yonetim-paneli'nin açık olup olmadığına
      bakıp "Test sona erdi" diyordu. 5 Aralık güvenlik kuralı korunur: bu SEKMENİN uygulaması, mağazanın verdiği anahtardaki uygulamadır;
      açık/kapalı yalnızca ona göre denetlenir (o test kapanınca o an "Test sona erdi"). Listede olmayan uygulamanın anahtarı kabul edilmez. */
+  /* (2026-12-26, kullanıcı: "İkisini de uygula ve köke al") Kimlikler hoşgörüyle karşılaştırılır: büyük/küçük harf, tire/alt çizgi/nokta
+     ve "azataslan065-png" öneki farkı yok sayılır. KÖK SEBEP: test sayfaları kimliği depo adından tahmin ediyordu (model-uretme,
+     azataslan065-png-cizim-atolyesi), mağazadaki kimlik farklıydı (modeluretme, cizim-atolyesi) → "Test sona erdi". Sekmenin
+     uygulaması yine mağazanın verdiği anahtardaki kimliktir; açık/kapalı yalnızca ona göre denetlenir (güvenlik kuralı değişmedi). */
+  function nk(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^azataslan065png/, ''); }
+  function listede(a) { if (!a) return false; var n = nk(a); for (var i = 0; i < APPS.length; i++) if (APPS[i] === a || (n && nk(APPS[i]) === n)) return true; return false; }
   var APPS = String(ds.uygulama || '').split(/[\s,]+/).filter(Boolean).slice(0, 8), APP = APPS[0] || '', KOK = ds.kok || (/\/uygulama-merkezi\/test\//.test(s.src || '') ? 'umtest' : 'um');
   var DB = 'https://superlig-208e3-default-rtdb.europe-west1.firebasedatabase.app/';
   var UM = KOK === 'umtest' ? 'https://azataslan065-png.github.io/uygulama-merkezi/test/' : 'https://azataslan065-png.github.io/uygulama-merkezi/';
@@ -92,7 +98,7 @@
      Kalıcı (localStorage) izin yok. */
   var OT = 'umTestOturum:' + KOK + ':' + APPS.join('+');
   // önceki oturum hangi uygulamayla açıldıysa o (yeni sürümde oturum kaydı uygulamayı da taşır)
-  try { var _o = JSON.parse(sessionStorage.getItem(OT) || 'null'); if (_o && _o.app && APPS.indexOf(_o.app) >= 0) APP = _o.app; } catch (e) { }
+  try { var _o = JSON.parse(sessionStorage.getItem(OT) || 'null'); if (_o && _o.app && listede(_o.app)) APP = _o.app; } catch (e) { }
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
   try { localStorage.removeItem('umTestIzin:' + KOK + ':' + APP); } catch (e) { }   // eski sürümün kalıcı izni
   function yeniKimlik() { var h = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(24)), o = ''; r.forEach(function (x) { o += h[x % h.length]; }); return o; }
@@ -133,9 +139,10 @@
     // Çok kimlikli sayfada hangi uygulamanın testi olduğu bilinmiyorsa (anahtar yok / anahtar listede yok / oturum yok) → "Erişim kapalı"
     var bilinmiyor = false;
     var once = Promise.resolve();
-    if (APPS.length > 1) {
-      if (ilk && jeton) once = oku(KOK + '/testGiris/' + jeton).then(function (g) { if (g && APPS.indexOf(g.app) >= 0) APP = g.app; else bilinmiyor = true; }, function () { bilinmiyor = true; });
-      else { var _s = null; try { _s = JSON.parse(ss(OT) || 'null'); } catch (e) { } if (!_s || APPS.indexOf(_s.app) < 0) bilinmiyor = true; }
+    if (APPS.length >= 1) {
+      if (ilk && jeton) once = oku(KOK + '/testGiris/' + jeton).then(function (g) { if (g && listede(g.app)) APP = g.app; else bilinmiyor = true; }, function () { bilinmiyor = true; });
+      else { var _s = null; try { _s = JSON.parse(ss(OT) || 'null'); } catch (e) { } if (_s && !_s.app && APPS.length === 1) _s.app = APPS[0];   // eski sürümün oturum kaydı (uygulama bilgisi yok): tek kimlikli sayfada o kimlik
+        if (!_s || !listede(_s.app)) bilinmiyor = true; }
     }
     return once.then(function () { if (bilinmiyor) { ss(OT, null); if (!bitti) IZINSIZ(); return null; } return durumAl(); }).then(function (d) {
       if (d === null) return;
@@ -146,7 +153,7 @@
       var o = null; try { o = JSON.parse(ss(OT) || 'null'); } catch (e) { }
       if (ilk && jeton) {                                  // mağazadan yeni giriş: anahtarı bu sekmeye bağla
         return oku(KOK + '/testGiris/' + jeton).then(function (g) {
-          if (!g || APPS.indexOf(g.app) < 0 || typeof g.t !== 'number' || Math.abs(Date.now() - g.t) > JETON_OMRU || g.oturum) { IZINSIZ(); return; }
+          if (!g || !listede(g.app) || typeof g.t !== 'number' || Math.abs(Date.now() - g.t) > JETON_OMRU || g.oturum) { IZINSIZ(); return; }
           var id = yeniKimlik();
           return fetch(DB + KOK + '/testGiris/' + jeton + '/oturum.json', { method: 'PUT', body: JSON.stringify(id) }).then(function (r) {
             if (!r.ok) { IZINSIZ(); return; }
@@ -156,7 +163,7 @@
       }
       if (!o || !o.a || !o.k) { IZINSIZ(); return; }
       return oku(KOK + '/testGiris/' + o.a).then(function (g) {   // bu sekmenin oturumu hâlâ geçerli mi
-        if (g && g.app === APP && APPS.indexOf(g.app) >= 0 && g.oturum === o.k) ac(); else { ss(OT, null); IZINSIZ(); }
+        if (g && g.app === APP && listede(g.app) && g.oturum === o.k) ac(); else { ss(OT, null); IZINSIZ(); }
       });
     }, function () {
       if (ilk) kilitle('Bağlantı kurulamadı', 'Test erişimi doğrulanamadı. İnternet bağlantını kontrol edip tekrar dene.', '📡');

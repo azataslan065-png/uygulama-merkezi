@@ -1016,16 +1016,7 @@
     };
   }
 
-  async function testKapisiDenetle(url, id) {
-    let html = "";
-    try { const u = /\/$/.test(url) ? url + "index.html" : url; const r = await fetch(u + (u.includes("?") ? "&" : "?") + "k=" + Date.now(), { cache: "no-store" }); if (!r.ok) return null; html = await r.text(); }
-    catch (e) { return null; }   // başka alan adı (CORS) ya da bağlantı yok: denetlenemez, engellenmez
-    const m = html.match(/test-kapisi\.js["'][^>]*data-uygulama=["']([^"']*)["']/i) || html.match(/data-uygulama=["']([^"']*)["'][^>]*test-kapisi\.js/i);
-    if (!m) return { baslik: "Test sayfasında erişim kapısı yok", metin: "Bu adresteki sayfada Uygulama Merkezi test kapısı (test-kapisi.js) bulunamadı. Bağlantıyı bilen herkes testi açabilir ve test kapatıldığında sayfa kapanmaz." };
-    const ids = m[1].split(/[\s,]+/).filter(Boolean);
-    if (ids.includes(id)) return null;
-    return { baslik: "Test sayfası başka uygulamaya bağlı", metin: `Bu sayfadaki test kapısı "${ids.join(", ")}" kimliğine bağlı, bu uygulamanın kimliği ise "${id}". Böyle kaydedilirse mağazadan girenler "Test sona erdi" görür. Sayfadaki satıra bu kimlik eklenmeli: data-uygulama="${ids.concat(id).join(" ")}"` };
-  }
+  const testKapisiDenetle = (url, id) => D.testKapisiDenetle(url, id);   // ortak kontrol data.js'te (geliştirici sayfası da kullanır)
 
   /* ================== AYARLAR ================== */
   function settings() {
