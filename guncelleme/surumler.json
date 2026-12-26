@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T00:20:41.162Z",
+  "updatedAt": "2026-12-26T00:22:06.125Z",
   "apps": {
     "modeluretme": {
       "name": "Model Uretme",
@@ -9,15 +9,6 @@
       "apkMs": 1798244436000,
       "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-modeluretme-1798244421959.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/modeluretme"
-    },
-    "model-uretme": {
-      "name": "Model Üretme",
-      "version": "2",
-      "updated": "2026-12-23",
-      "paket": "com.azat.modeluretme",
-      "apkMs": 1797995872000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-model-uretme-1797995869490.apk",
-      "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/model-uretme"
     },
     "skorbord": {
       "name": "Skorbord",
