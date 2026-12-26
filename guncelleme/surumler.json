@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T00:22:06.125Z",
+  "updatedAt": "2026-12-26T03:28:27.615Z",
   "apps": {
     "modeluretme": {
       "name": "Model Uretme",
@@ -66,7 +66,7 @@
     },
     "cizim-atolyesi": {
       "name": "Çizim Atölyesi",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "updated": "2026-12-16",
       "paket": "com.azat.cizim",
       "apkMs": 1796824803000,
