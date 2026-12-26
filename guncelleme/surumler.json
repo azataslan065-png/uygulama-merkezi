@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T03:28:27.615Z",
+  "updatedAt": "2026-12-26T03:29:06.063Z",
   "apps": {
     "modeluretme": {
       "name": "Model Uretme",
@@ -67,10 +67,10 @@
     "cizim-atolyesi": {
       "name": "Çizim Atölyesi",
       "version": "1.1.0",
-      "updated": "2026-12-16",
+      "updated": "2026-12-26",
       "paket": "com.azat.cizim",
-      "apkMs": 1796824803000,
-      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-cizim-atolyesi-1796824802255.apk",
+      "apkMs": 1798255740940,
+      "url": "https://github.com/azataslan065-png/futbol-ligi/releases/download/um-gelistirici/s-y-cizim-atolyesi-1798255740940.apk",
       "store": "https://azataslan065-png.github.io/uygulama-merkezi/#/app/cizim-atolyesi"
     },
     "admin-paneli": {
