@@ -1,0 +1,214 @@
+{
+ "tarih": "2027-01-01",
+ "uygulamalar": {
+  "modeluretme": {
+   "ad": "Model Üretme",
+   "paket": "com.azat.modeluretme",
+   "short": "Yazıdan, fotoğraftan ya da çizimden 3B model üret. Hesap yok, sınır yok, ücretsiz.",
+   "description": "Model Üretme, telefonunda çalışan ücretsiz bir 3B model atölyesidir. İstediğin nesneyi yaz, fotoğrafını seç ya da parmağınla çiz; uygulama onu her yönden döndürebildiğin bir modele çevirsin.\n\nYazıyla: Nesnenin adını yaz, hazır tasarımlardan kurulsun ya da internette bulunan özgür lisanslı bir fotoğraftan üretilsin.\nFotoğrafla: Fotoğraf motoru telefonda çalışır, fotoğrafın telefondan çıkmaz. Motor ilk kullanımda bir kez indirilir (yaklaşık 485 MB); bu indirmeyi Wi-Fi'da yapman iyi olur.\nÇizimle: Dış çizgiyi çiz, içi kendiliğinden hacim kazansın. Yumuşak hacim, düz levha ya da vazo gibi döndürme seçeneklerinden birini kullan.\n\nModeli ürettikten sonra renk, malzeme ve ölçüyü yazarak değiştirebilirsin: \"siyah olsun\", \"boyu 2 metre\" gibi. İnsan modellerinde yüz, saç, sakal, vücut ve kıyafet ayarları vardır. Kapı, çekmece ve tekerlek gibi parçalar hareket eder, canlılar yürür.\n\nModelini Blender, Unity, Unreal, Maya ve Godot'ta ya da 3B baskıda kullanmak üzere telefonuna kaydedebilirsin.",
+   "features": [
+    "Yazıdan, fotoğraftan ve çizimden üretim",
+    "Ayrıntılı insan düzenleyici",
+    "Hareketli parçalar ve animasyonlar",
+    "GLB, FBX, OBJ, STL, USDZ ve Godot çıktısı",
+    "Fotoğraf telefondan çıkmaz"
+   ],
+   "whatsNew": [
+    "Fotoğraf motoru artık uygulamanın içinde, telefonda çalışıyor",
+    "Çizimden 3B model: yumuşak hacim, düz levha ve döndürme",
+    "Modelden parça ayırıp kapı, çekmece ya da tekerlek gibi hareket ettirme",
+    "Yazıyla nesne tasarlama ve değiştirme",
+    "Fotoğraftaki ayrıntılar modele daha doğru aktarılıyor"
+   ]
+  },
+  "skorbord": {
+   "ad": "Skorbord",
+   "paket": "com.azat.skorbord",
+   "short": "Futbol, basketbol ve voleybolda canlı skor, puan durumu, fikstür ve maç ayrıntısı.",
+   "description": "Skorbord, gerçek liglerin maçlarını tek yerden takip etmen için hazırlandı. Süper Lig'den Şampiyonlar Ligi'ne, Premier Lig'den Dünya Kupası elemelerine kadar çok sayıda futbol ligi ve turnuvasının yanında basketbol ve voleybol ligleri de var.\n\nCanlı maçlarda skor, dakika ve olaylar kendiliğinden yenilenir. Maç ayrıntısında kadrolar, sahadaki diziliş, istatistikler, hakemler ve maçın hangi kanalda yayınlandığı bulunur. Baskımetre hangi takımın bastırdığını gösterir, canlı görsel anlatım ise pozisyonları saha üzerinde canlandırır.\n\nPuan durumu, fikstür, sonuçlar, form grafiği, takım karşılaştırması ve lig analizi gerçek maçlardan hesaplanır. Lig değiştirmek için sezon seçiciyi kullanman yeterli.\n\nBazı küçük liglerde ve kadro, hakem, istatistik gibi ayrıntılarda bilgi geç gelebilir ya da hiç olmayabilir. İnternet bağlantısı gerekir.",
+   "features": [
+    "Canlı skor ve maç olayları",
+    "Puan durumu, fikstür ve form",
+    "Kadro, diziliş ve istatistik",
+    "Baskımetre ve canlı görsel anlatım",
+    "Maçın yayın kanalı",
+    "Basketbol ve voleybol ligleri"
+   ],
+   "whatsNew": [
+    "Canlı görsel anlatım yenilendi: pozisyonlar saha üzerinde hareketli",
+    "Baskımetre gerçek maç verisiyle çalışıyor",
+    "Maçın yayınlandığı kanal ve hakem bilgisi",
+    "Devre arası skoru ve uzatma dakikaları maç akışında",
+    "Basketbol ve voleybol ligleri eklendi"
+   ]
+  },
+  "kumbara-bank": {
+   "ad": "Kumbara Bank",
+   "paket": "com.azat.kumbarabank",
+   "short": "Birikimini yönet: para ekle, düş, hedef koy, bölmelere ayır. Yalnızca sen görürsün.",
+   "description": "Kumbara Bank, birikimini kaydettiğin ve yönettiğin uygulamadır. Türk lirası, döviz ya da kendi tanımladığın bir birim için kasa açar, para girişlerini ve çıkışlarını işlersin.\n\nParayı amaçlarına göre bölmelere ayırabilir, her para birimi ve bölme için ya da toplamın tamamı için hedef koyabilirsin. Her ay ya da her hafta tekrarlayan işlemleri bir kez tanımlaman yeterli. Silinen kayıtlar ayrı bir listede durur.\n\nKumbaran kişisel ve şifrelidir; yönetici dahil kimse içini göremez. İlk açılışta sana 12 haneli bir yedek kodu verilir. Bu kodu mutlaka bir yere yaz: telefonun değişirse kumbarana yalnızca onunla dönebilirsin.\n\nBirikimini grafiklerle izlemek için Kumbara uygulamasını da kurup buradan bağlayabilirsin.",
+   "features": [
+    "Birden çok para birimi",
+    "Bölmeler ve hedefler",
+    "Tekrarlayan işlemler",
+    "Şifreli ve kişisel kasa",
+    "JSON ve CSV yedeği"
+   ],
+   "whatsNew": [
+    "Kişisel ve şifreli kasa: ekrana dokun ve başla, hesap gerekmez",
+    "Yedek koduyla yeni telefonda kaldığın yerden devam",
+    "Kumbara uygulamasını tek dokunuşla bağlama",
+    "Eski ortak defterdeki kayıtları kendi kumbarana aktarma"
+   ]
+  },
+  "kumbara": {
+   "ad": "Kumbara",
+   "paket": "com.azat.kumbara",
+   "short": "Ne kadar biriktirdin, hedefe ne kadar kaldı? Birikimini canlı ve grafiklerle izle.",
+   "description": "Kumbara, Kumbara Bank'ta tuttuğun birikimin izleme ekranıdır. Bank'ta bir işlem yaptığında burada anında görünür.\n\nAna ekranda toplam birikiminin güncel kurla lira karşılığını görürsün. Altında para birimi dağılımı, bakiye geçmişi grafiği, bölmelerin ve hedeflerin yer alır. Uygulama, bu hızla giderse hedefe ne kadar sürede ulaşacağını da tahmin eder.\n\nİşlem geçmişinde not, etiket ya da bölmeye göre arama yapabilirsin. Kumbara yalnızca gösterir; para eklemek ve düşmek için Kumbara Bank kullanılır.\n\nKullanmak için önce Kumbara Bank'ı kur, orada \"Kumbara'yı bağla\"ya dokun.",
+   "features": [
+    "Bank ile anında eşitleme",
+    "Güncel kurla toplam",
+    "Bakiye ve dağılım grafikleri",
+    "Hedef tahmini",
+    "Geçmişte arama"
+   ],
+   "whatsNew": [
+    "Kumbara Bank'taki kişisel kasana tek dokunuşla bağlanıyor",
+    "Veriler şifreli; yalnızca senin kumbaran görünüyor",
+    "Bağlantı açılmazsa yedek koduyla elle bağlama"
+   ]
+  },
+  "kumanda": {
+   "ad": "Kumanda",
+   "paket": "com.azat.kumanda",
+   "short": "LG, Toshiba, Google TV ve VIDAA televizyonunu telefonundan yönet, sesle komut ver.",
+   "description": "Kumanda, telefonunu televizyon kumandasına çevirir. Telefon ve televizyon aynı Wi-Fi'da olduğunda \"Ağda ara\" ile televizyonunu bulur, bir kez eşleştirir ve kullanmaya başlarsın. Birden çok televizyon ekleyip üstteki düğmelerle aralarında geçebilirsin.\n\nTuşların yanında dokunmatik yüzey, kanal listesi, uygulamalar ve televizyona yazı gönderme vardır. Mikrofona dokunup \"TRT 1'i aç\", \"sesi 5 yap\" ya da \"Beşiktaş maçı ne zaman\" diyebilirsin.\n\nRehberde şu an kanallarda ne olduğunu ve yaklaşan maçları görür, istediğin program için hatırlatma kurarsın. Televizyondaki YouTube'u bir kez bağlayınca telefondan arama yapar, videoyu sarar ve sıraya eklersin.\n\nDesteklenen televizyonlar: LG (webOS), Google TV ve Android TV, VIDAA (Hisense, Toshiba) ve Smart Center (Vestel, Toshiba). Bazı özellikler televizyonun modeline göre değişir. Projeksiyon cihazları bu uygulamada henüz desteklenmiyor.",
+   "features": [
+    "Ağda otomatik bulma",
+    "Sesle komut",
+    "Rehber, maçlar ve hatırlatma",
+    "YouTube kumandası",
+    "Birden çok televizyon"
+   ],
+   "whatsNew": [
+    "Sesle komut artık telefonun kendi konuşma tanımasıyla çalışıyor",
+    "Ek uygulama gerekmez: televizyon bağlantısı uygulamanın içinde"
+   ]
+  },
+  "uyanan-savasci": {
+   "ad": "Uyanan Savaşçı",
+   "paket": "com.azat.uyanansavasci",
+   "short": "Retro piksel macera: Kaan, kaçırılan Elif'i kurtarmak için Kara Pençe'nin peşinde.",
+   "description": "Kaan uyurken Kara Pençe çetesi Elif'i kaçırır. Ağabeyi Tolga onu uyandırdığında elinde silah bile yoktur. Yolculuk böyle başlar.\n\nUyanan Savaşçı, eski telefon oyunlarının havasını taşıyan, ekran ekran ilerleyen bir aksiyon ve platform oyunudur. Başta silahsızsın: düşmana önden gidersen kaybedersin, arkasından sessizce yaklaşman gerekir. İlerledikçe kılıcını bulur, ateş topu ve şimşek büyüleri öğrenirsin.\n\nHikâye modunda orman, mağara ve kale zindanından geçip Kara Pençe'nin karşısına çıkarsın. Maceralar modunda seni 100 bölüm ve güçlü bölüm sonu düşmanları bekler. Topladığın altınlarla tüccardan iksir ve büyü, mağazadan kalıcı güçlendirme alırsın.\n\nMeşaleleri yakmayı unutma; düşersen oradan devam edersin.",
+   "features": [
+    "Hikâye modu",
+    "100 macera bölümü",
+    "Kılıç, ateş topu ve şimşek",
+    "Tüccar ve güçlendirmeler",
+    "Sıralama"
+   ],
+   "whatsNew": [
+    "Maceralar modu: 100 bölüm",
+    "Altınla alınan kalıcı güçlendirmeler ve görünümler",
+    "Ortak hesapla giriş ve oyuncu sıralaması",
+    "Oyun içinden görüş gönderme"
+   ]
+  },
+  "haykir": {
+   "ad": "HAYKIR!",
+   "paket": "com.azat.haykir",
+   "short": "Sesinle oyna: bağır, Fıstık zıplasın; ıslık çal, yıldız fırlatsın. 100 seviye.",
+   "description": "HAYKIR! sesinle oynadığın bir koşu oyunudur. Fıstık hiç durmadan koşar, yolunu kayalar, çukurlar ve gölge balonları keser. Ne yapacağı senin sesine bağlı.\n\n\"HEY!\" diye bağırınca zıplar; ne kadar yüksek bağırırsan o kadar yükseğe çıkar. Islık çaldığında önüne yıldız fırlatır ve balonları patlatır. Bağırmak istemediğin yerlerde dokunarak da oynayabilirsin.\n\nOyun başlamadan önce ortam gürültüsünü ölçer ve hassasiyeti sesine göre ayarlar. Gün Batımı'ndan Uzay'a, Şeker Diyarı'ndan Gökkuşağı'na 10 diyarda 100 seviye ve bölüm sonu düşmanları vardır. Topladığın altınla ek can, kalkan, mıknatıs ve yeni renkler alırsın.\n\nSesin yalnızca telefonunda işlenir; kaydedilmez ve hiçbir yere gönderilmez.",
+   "features": [
+    "Sesle ya da dokunarak oynama",
+    "10 diyar, 100 seviye",
+    "Bölüm sonu düşmanları",
+    "Mağaza ve güçlendirmeler",
+    "Ses telefondan çıkmaz"
+   ],
+   "whatsNew": [
+    "100 seviye ve 10 farklı diyar",
+    "Altınla alınan güçlendirmeler ve Fıstık renkleri",
+    "Ortak hesapla giriş ve oyuncu sıralaması",
+    "Oyun içinden görüş gönderme"
+   ]
+  },
+  "cizim-atolyesi": {
+   "ad": "Çizim Atölyesi",
+   "paket": "com.azat.cizim",
+   "short": "Katmanlı çizim, boyama sayfaları, animasyon ve damgalar. Telefonda tam bir atölye.",
+   "description": "Çizim Atölyesi, hızlı bir karalamadan katmanlı bir resme kadar her şeyi telefonunda yapabilmen için hazırlandı.\n\nKurşun kalemden özel fırçalara birçok araç vardır; kendi fırçanı ayarlayıp kaydedebilirsin. Katmanlar, karışım modları, seçim araçları, cetvel, perspektif ve simetri kılavuzları ayrıntılı çalışmalar içindir. Şekli çizip biraz beklersen çizgi, daire ya da kare kendiliğinden düzelir.\n\nBoyamayı sevenler için hazır boyama sayfaları bulunur, kendi fotoğrafını da boyama sayfasına çevirebilirsin. Kare kare animasyon yapıp GIF ya da video olarak kaydedebilir, çiziminin oluşumunu zaman atlamalı videoya dönüştürebilirsin.\n\nNe çizeceğini bilemediğinde günün konusuna bak. Bir galeri kurup kodunu arkadaşlarına verirsen aynı konuyu birlikte çizersiniz. Çizimlerini hesabına yedeklersen telefonun değişse de geri gelir; yedek ve galeri için giriş yapman gerekir.",
+   "features": [
+    "Katmanlar ve karışım modları",
+    "Kendi fırçanı kaydetme",
+    "Boyama sayfaları ve fotoğraftan boyama",
+    "Animasyon, GIF ve video",
+    "Yedekleme ve arkadaş galerisi",
+    "Kalem ve sol el desteği"
+   ],
+   "whatsNew": [
+    "Yeni arayüz ve yatayda tam ekran tuval",
+    "Tuvale basılı tutunca hızlı renk ve araç çarkı",
+    "Çizip bekleyince kendiliğinden düzelen şekiller",
+    "Sıvılaştırma aracı, damgalar ve konuşma balonları",
+    "Fotoğraftan boyama sayfası",
+    "Günün konusu ve arkadaşlarla ortak galeri",
+    "Çizimleri hesaba yedekleme",
+    "Çizimleri PDF olarak kaydetme"
+   ]
+  },
+  "admin-paneli": {
+   "ad": "Admin Paneli",
+   "paket": "com.azat.adminkok",
+   "short": "Puan Tablosu ve SAHA'nın yönetimi: takımlar, fikstür, skorlar, canlı maç ve kullanıcılar.",
+   "description": "Admin Paneli, Puan Tablosu'nu ve SAHA'yı yönettiğin uygulamadır. Yalnızca yönetici kullanır; giriş için yönetici e-postası ve şifresi ya da parmak izi gerekir.\n\nTakımları ve kadroları düzenler, fikstürü hazırlar, skorları girer ve canlı maçı dakika dakika işlersin. Yaptığın değişiklik Puan Tablosu'nda anında görünür.\n\nTransfer bölümünde oyuncuları satışa çıkarır, Ekonomi bölümünde maç kazançlarını belirler ve Saha Lirası gönderirsin. Kullanıcı onayları, geri bildirimler, duyurular ve bakım modu da buradan yönetilir.",
+   "features": [
+    "Takım, fikstür ve skor yönetimi",
+    "Canlı maç işleme",
+    "Transfer ve oyuncu havuzu",
+    "Saha Lirası ekonomisi",
+    "Kullanıcı onayları",
+    "Parmak iziyle giriş"
+   ],
+   "whatsNew": [
+    "Panel telefon uygulaması olarak kuruluyor",
+    "Parmak iziyle giriş",
+    "Güncellemeler Uygulama Merkezi üzerinden geliyor"
+   ]
+  },
+  "izleme-listem": {
+   "ad": "İzleme Listem",
+   "paket": "",
+   "short": "İzlediğin ve izleyeceğin film ve diziler tek listede. Ne izlesem derdine son.",
+   "description": "İzleme Listem, film, dizi ve animasyonlarını düzenli tutman için hazırlandı. Yapımları izlenecek, izleniyor ve izlendi olarak ayırır, dizilerde kaldığın sezon ve bölümü işlersin.\n\nAfiş ve bilgiler internetten kendiliğinden bulunabilir. Puan ve kişisel not ekler, etiket, tür, platform ve ruh haline göre süzersin. Kararsız kaldığında \"Ne İzlesem?\" düğmesi süzgecine uyan bir yapım seçer.\n\nİstatistiklerde bu yıl kaç yapım izlediğini, ortalama puanını ve en çok izlediğin türleri görürsün. Listeni dosyaya yedekleyebilir ya da bir kodla başka telefonlarla eşitleyebilirsin.",
+   "features": [
+    "Film, dizi ve animasyon takibi",
+    "Otomatik afiş ve bilgi",
+    "Ne İzlesem? önerisi",
+    "İstatistikler",
+    "Yedek ve telefonlar arası eşitleme"
+   ],
+   "whatsNew": [
+    "Devam filmleri doğru afişle bulunuyor",
+    "Telefonlar arası eşitlemede değişiklik kaybolmuyor"
+   ]
+  },
+  "izleme-yonetim": {
+   "ad": "İzleme Yönetim",
+   "paket": "",
+   "short": "İzleme Listem'in ayarları: görünüm, afiş kaynağı ve telefonlar arası eşitleme.",
+   "description": "İzleme Yönetim, İzleme Listem uygulamasının ayar panelidir. Yalnızca yönetici kullanır.\n\nUygulamanın adını, vurgu rengini, kapağını ve ana sayfa fotoğrafını buradan belirlersin. Afiş ve bilgilerin geldiği TMDB anahtarı burada tanımlanır. Yeni filmlere göz atıp tek dokunuşla listeye ekleyebilir, eşleşmeyen yapımları elle düzeltebilirsin.\n\nTelefonlar arası eşitlemeyi de bu panelden başlatırsın; çıkan kodu diğer telefona girmen yeterli.",
+   "features": [
+    "Görünüm ayarları",
+    "TMDB anahtarı",
+    "Yeni filmlerden ekleme",
+    "Kodla eşitleme"
+   ],
+   "whatsNew": [
+    "Eşleşmeyen yapımlar listede ayrı satırda gösteriliyor",
+    "Eşitlemede dolu olan kayıt korunuyor"
+   ]
+  }
+ }
+}
