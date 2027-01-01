@@ -442,37 +442,9 @@
     view.innerHTML = html`<div class="view">${subs.length ? html`<section class="sec" style="margin-top:14px"><div class="sec-h"><h2>Geliştirici uygulamaları</h2><span>${subs.length}</span></div>${subs.map(subHtml)}</section>` : ""}
       <div class="sec-h" style="margin-top:14px"><h2>Uygulamalar</h2><span>${db.apps.length} uygulama</span></div>
       <div class="search" style="margin:0 0 14px">${raw(I.search)}<input id="aq" type="search" placeholder="Ara…" autocomplete="off"></div>
-      ${db.apps.length ? html`<button class="btn ghost block" id="acDoldur" style="margin:0 0 14px">Açıklamaları doldur</button>` : ""}
       <div id="list">${db.apps.length ? db.apps.map(row) : html`<div class="empty glass"><div class="em">📦</div><h3>Henüz uygulama yok</h3><p>+ düğmesiyle ilk uygulamanı ekle.</p></div>`}</div></div>`.s;
     bindRows(); bindSubs();
-    const ad = $("#acDoldur"); if (ad) ad.onclick = aciklamaDoldur;
     $("#aq").oninput = (e) => { const q = e.target.value.toLocaleLowerCase("tr"); $$(".row-app").forEach((r) => r.classList.toggle("hidden", !r.textContent.toLocaleLowerCase("tr").includes(q))); };
-  }
-
-  /* (2027-01-01, kullanıcı: "ne kadar uygulama yüklüyse ilgili kısa ve uzun açıklamalarını, yenilikler dahil olacak şekilde ekle")
-     Hazır metinler aciklamalar.json'da (uygulamaların kodundan çıkarıldı). Seçilenler TASLAĞA yazılır, yayını yönetici "Yayınla" ile yapar.
-     Yalnızca kısa/uzun açıklama, özellikler ve yenilikler değişir; sürüm numarası ve sürüm geçmişine dokunulmaz (2026-11-29 kararı). */
-  async function aciklamaDoldur() {
-    let H; loading(true, "Metinler alınıyor…");
-    try { const r = await fetch("aciklamalar.json?k=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("Dosya okunamadı (" + r.status + ")"); H = (await r.json()).uygulamalar; }
-    catch (e) { loading(false); return alertErr("Açıklamalar alınamadı", e.message); }
-    loading(false);
-    const sade = (v) => String(v || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]/g, "");
-    const bul = (a) => H[a.id] || Object.values(H).find((h) => (h.paket && h.paket === a.paket) || sade(h.ad) === sade(a.name));
-    const ayni = (a, h) => a.short === h.short && a.description === h.description && a.whatsNew.join("\n") === h.whatsNew.join("\n") && a.features.join("\n") === h.features.join("\n");
-    const hepsi = db.apps.map((a) => ({ a, h: bul(a) })), var_ = hepsi.filter((x) => x.h && !ayni(x.a, x.h)), yok = hepsi.filter((x) => !x.h).map((x) => x.a.name), tamam = hepsi.filter((x) => x.h && ayni(x.a, x.h)).length;
-    if (!var_.length) return dialog({ icon: "✓", title: "Doldurulacak uygulama yok", message: (tamam ? tamam + " uygulamanın açıklaması zaten güncel." : "Hazır metni olan uygulama bulunamadı.") + (yok.length ? "\nMetni olmayanlar: " + yok.join(", ") : ""), type: "ok" });
-    const m = modal(`<h3>Açıklamaları doldur</h3><p>Seçtiklerinin kısa ve uzun açıklaması, özellikleri ve yenilikleri değişir. Yayınlayana kadar kullanıcılar görmez.</p>
-      <div style="max-height:52vh;overflow:auto;margin-top:8px">${var_.map((x, i) => `<div style="padding:12px 0;border-top:1px solid var(--line)"><label class="switch" style="padding:0"><span><b>${esc(x.a.name)}</b></span><input type="checkbox" data-i="${i}" checked><i></i></label>
-        <p class="help" style="margin:4px 0 0">${esc(x.h.short)}</p><details style="margin-top:6px"><summary class="help" style="cursor:pointer">Tamamını oku</summary><p style="white-space:pre-line;font-size:14px;margin:8px 0">${esc(x.h.description)}</p><b style="font-size:14px">Yenilikler</b><ul style="margin:6px 0 0;padding-left:20px;font-size:14px">${x.h.whatsNew.map((v) => `<li>${esc(v)}</li>`).join("")}</ul></details></div>`).join("")}</div>
-      ${yok.length ? `<p class="help">Hazır metni olmayanlar: ${esc(yok.join(", "))}</p>` : ""}
-      <div class="row" style="margin-top:12px"><button class="btn ghost" data-c>Vazgeç</button><button class="btn primary" data-o>Taslağa yaz</button></div>`);
-    $("[data-c]", m.el).onclick = m.close;
-    $("[data-o]", m.el).onclick = () => {
-      const sec = $$("[data-i]", m.el).filter((c) => c.checked).map((c) => var_[+c.dataset.i]); if (!sec.length) return toast("Uygulama seçmedin", "warn");
-      sec.forEach(({ a, h }) => { a.short = h.short; a.description = h.description; a.features = h.features.slice(); a.whatsNew = h.whatsNew.slice(); });
-      m.close(); if (save(sec.length + " uygulamanın açıklaması yazıldı")) apps();
-    };
   }
 
   /* ================== KİŞİLER (davetler + istatistik) ================== */
